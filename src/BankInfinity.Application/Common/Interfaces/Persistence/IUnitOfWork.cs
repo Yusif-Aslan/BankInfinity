@@ -1,0 +1,29 @@
+// src/BankInfinity.Application/Common/Interfaces/Persistence/IUnitOfWork.cs
+using System.Data;
+
+namespace BankInfinity.Application.Common.Interfaces.Persistence;
+
+/// <summary>
+/// Abstraction over the EF Core transaction so the Application layer never sees
+/// <c>IDbContextTransaction</c>.
+/// </summary>
+public interface ITransactionScope : IAsyncDisposable
+{
+    Task CommitAsync(CancellationToken cancellationToken = default);
+    Task RollbackAsync(CancellationToken cancellationToken = default);
+}
+
+public interface IUnitOfWork
+{
+    /// <summary>
+    /// Persists tracked changes. Implementations MUST translate ORM concurrency failures
+    /// into <see cref="Exceptions.ConcurrencyConflictException"/>.
+    /// </summary>
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    Task<ITransactionScope> BeginTransactionAsync(
+        IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
+        CancellationToken cancellationToken = default);
+
+    bool HasActiveTransaction { get; }
+}

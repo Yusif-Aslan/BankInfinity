@@ -1,0 +1,58 @@
+<div class="glass-card relative overflow-hidden bg-gradient-to-br p-6 text-white" [class]="gradientClass()">
+  <div class="flex items-start justify-between">
+    <div class="flex items-center gap-2 text-sm font-medium text-white/80">
+      @if (isSavings()) {
+        <svg lucidePiggyBank class="h-4 w-4"></svg>
+      } @else {
+        <svg lucideLandmark class="h-4 w-4"></svg>
+      }
+      {{ typeLabel() }}
+    </div>
+    @if (statusLabel(); as label) {
+      <span
+        class="rounded-full bg-black/30 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white/90"
+      >
+        {{ label }}
+      </span>
+    } @else if (canFreeze()) {
+      <button
+        type="button"
+        class="rounded-full bg-black/30 p-1.5 text-white/80 transition-colors hover:bg-black/40 hover:text-white"
+        (click)="confirmFreezeOpen.set(true)"
+        aria-label="Freeze account"
+      >
+        <svg lucideSnowflake class="h-3.5 w-3.5"></svg>
+      </button>
+    }
+  </div>
+
+  <div class="mt-6 flex items-center gap-2 text-sm text-white/70">
+    <span>{{ maskedNumber() }}</span>
+    <button
+      type="button"
+      class="inline-flex items-center gap-1 rounded-full bg-black/25 px-2 py-0.5 text-xs text-white/80 transition-colors hover:bg-black/40 hover:text-white"
+      [attr.aria-label]="'Copy account number ' + account().accountNumber"
+      [title]="account().accountNumber"
+      (click)="copyNumber()"
+    >
+      @if (copied()) {
+        <svg lucideCheck class="h-3 w-3"></svg> Copied
+      } @else {
+        <svg lucideCopy class="h-3 w-3"></svg> Copy number
+      }
+    </button>
+  </div>
+
+  <div class="mt-2 flex items-end justify-between">
+    <p class="text-3xl font-semibold tracking-tight">
+      {{ balanceVisible() ? formattedBalance() : '••••••' }}
+    </p>
+    <app-balance-visibility-toggle />
+  </div>
+</div>
+
+<app-freeze-account-confirm
+  [open]="confirmFreezeOpen()"
+  [account]="account()"
+  (closed)="confirmFreezeOpen.set(false)"
+/>

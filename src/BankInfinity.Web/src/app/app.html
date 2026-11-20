@@ -1,0 +1,49 @@
+@switch (status()) {
+  @case ('checking') {
+    <div class="flex min-h-screen items-center justify-center p-6">
+      <app-glass-card padding="lg" class="w-full max-w-sm text-center">
+        <svg lucideLoaderCircle class="mx-auto h-8 w-8 animate-spin text-[var(--accent-cyber-blue)]"></svg>
+        <p class="mt-4 text-sm text-[var(--text-secondary)]">Connecting…</p>
+      </app-glass-card>
+    </div>
+  }
+  @case ('waking') {
+    <div class="flex min-h-screen items-center justify-center p-6">
+      <app-glass-card padding="lg" class="w-full max-w-sm text-center">
+        <svg lucideLoaderCircle class="mx-auto h-8 w-8 animate-spin text-[var(--accent-violet)]"></svg>
+        <h1 class="mt-4 text-lg font-semibold text-[var(--text-primary)]">Waking up the server</h1>
+        <p class="mt-2 text-sm text-[var(--text-secondary)]">
+          This can take up to a minute on the free tier — thanks for your patience.
+        </p>
+      </app-glass-card>
+    </div>
+  }
+  @case ('unreachable') {
+    <div class="flex min-h-screen items-center justify-center p-6">
+      <app-glass-card padding="lg" class="w-full max-w-sm text-center">
+        <svg lucideTriangleAlert class="mx-auto h-8 w-8 text-[var(--danger)]"></svg>
+        <h1 class="mt-4 text-lg font-semibold text-[var(--text-primary)]">Can't reach the server</h1>
+        <p class="mt-2 text-sm text-[var(--text-secondary)]">
+          The backend didn't respond in time. It may still be waking up on the free tier.
+        </p>
+        <button
+          type="button"
+          class="mt-6 inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--accent-violet-strong)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="retrying()"
+          (click)="retry()"
+        >
+          <svg lucideRefreshCw class="h-4 w-4" [class.animate-spin]="retrying()"></svg>
+          Try again
+        </button>
+      </app-glass-card>
+    </div>
+  }
+  @case ('ready') {
+    <router-outlet />
+    @defer (when authStore.isAuthenticated()) {
+      <app-chat-drawer />
+    }
+  }
+}
+
+<app-toast-container />

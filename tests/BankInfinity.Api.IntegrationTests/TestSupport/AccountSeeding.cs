@@ -1,0 +1,61 @@
+// tests/BankInfinity.Api.IntegrationTests/TestSupport/AccountSeeding.cs
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using BankInfinity.Domain.Entities;
+using BankInfinity.Domain.Enums;
+using BankInfinity.Domain.ValueObjects;
+using BankInfinity.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BankInfinity.Api.IntegrationTests.TestSupport;
+
+/// <summary>Seeds accounts directly at the persistence layer (arrange phase) — tests still act/assert through the real API.</summary>
+internal static class AccountSeeding
+{
+    public static async Task<Guid> SeedFundedAccountAsync(IntegrationTestFixture fixture, Guid userId, decimal balance)
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<BankInfinityDbContext>();
+
+        var account = Account.Open(userId, AccountType.Checking, Currency.Usd);
+
+        if (balance > 0)
+            account.Credit(Money.Create(balance, Currency.Usd), "seed", null, TransactionType.Deposit);
+
+        dbContext.Accounts.Add(account);
+        await dbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return account.Id;
+    }
+
+    public static async Task<(Guid AccountAId, Guid AccountBId)> SeedTwoFundedAccountsAsync(
+        IntegrationTestFixture fixture,
+        Guid userId,
+        decimal balanceA,
+        decimal balanceB)
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<BankInfinityDbContext>();
+
+        var accountA = Account.Open(userId, AccountType.Checking, Currency.Usd);
+        if (balanceA > 0)
+            accountA.Credit(Money.Create(balanceA, Currency.Usd), "seed", null, TransactionType.Deposit);
+
+        var accountB = Account.Open(userId, AccountType.Checking, Currency.Usd);
+        if (balanceB > 0)
+            accountB.Credit(Money.Create(balanceB, Currency.Usd), "seed", null, TransactionType.Deposit);
+
+        dbContext.Accounts.AddRange(accountA, accountB);
+        await dbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return (accountA.Id, accountB.Id);
+    }
+
+    public static async Task<decimal> GetBalanceAsync(AuthenticatedClient auth, Guid accountId)
+    {
+        var balance = await auth.Client.GetFromJsonAsync<AccountBalanceResponse>($"/api/accounts/{accountId}/balance");
+        return balance!.Balance;
+    }
+
+    public sealed record AccountBalanceResponse([property: JsonPropertyName("balance")] decimal Balance);
+}

@@ -1,0 +1,74 @@
+<button
+  type="button"
+  class="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-violet-strong)] text-white shadow-lg transition-transform hover:scale-105"
+  (click)="toggle()"
+  aria-label="AI assistant"
+>
+  @if (uiStore.chatDrawerOpen()) {
+    <svg lucideX class="h-6 w-6"></svg>
+  } @else {
+    <svg lucideBot class="h-6 w-6"></svg>
+  }
+</button>
+
+@if (uiStore.chatDrawerOpen()) {
+  <div class="glass-card fixed bottom-24 right-6 z-40 flex h-[32rem] w-96 max-w-[calc(100vw-3rem)] flex-col">
+    <div class="flex items-center gap-2 border-b border-[var(--glass-border)] px-4 py-3">
+      <svg lucideBot class="h-5 w-5 text-[var(--accent-violet)]"></svg>
+      <h2 class="text-sm font-semibold text-[var(--text-primary)]">AI Assistant</h2>
+      @if (isFallback()) {
+        <span
+          class="rounded-full bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-400"
+        >
+          Fallback mode
+        </span>
+      }
+    </div>
+
+    <div class="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      @if (bubbles().length === 0) {
+        <p class="text-sm text-[var(--text-secondary)]">
+          Ask me anything about your accounts, transfers, or spending.
+        </p>
+      }
+      @for (bubble of bubbles(); track $index) {
+        <div class="flex" [class.justify-end]="bubble.role === 'user'">
+          <div
+            class="max-w-[85%] rounded-[var(--radius-control)] px-3 py-2 text-sm [&_a]:underline [&_code]:rounded [&_code]:bg-black/20 [&_code]:px-1 [&_p]:m-0"
+            [class]="bubble.role === 'user' ? 'bg-[var(--accent-violet-strong)] text-white' : 'bg-white/5 text-[var(--text-primary)]'"
+            [innerHTML]="bubble.html"
+          ></div>
+        </div>
+      }
+      @if (sending()) {
+        <div class="flex items-center gap-1 text-[var(--text-muted)]">
+          <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]"></span>
+          <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]"></span>
+          <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-current"></span>
+        </div>
+      }
+    </div>
+
+    <div class="border-t border-[var(--glass-border)] p-3">
+      <div class="flex items-end gap-2">
+        <textarea
+          [formControl]="questionControl"
+          (keydown)="onKeydown($event)"
+          rows="1"
+          maxlength="1000"
+          placeholder="Ask a question…"
+          class="max-h-24 flex-1 resize-none rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-cyber-blue)]"
+        ></textarea>
+        <button
+          type="button"
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-violet-strong)] text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          [disabled]="sending() || !questionControl.value.trim()"
+          (click)="send()"
+          aria-label="Send"
+        >
+          <svg lucideSend class="h-4 w-4"></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+}

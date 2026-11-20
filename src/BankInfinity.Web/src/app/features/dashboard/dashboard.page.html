@@ -1,0 +1,86 @@
+<div class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
+  <app-glass-card padding="lg" class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-sm text-[var(--text-secondary)]">Welcome back</p>
+      <h1 class="text-xl font-semibold text-[var(--text-primary)]">
+        {{ currentUser()?.fullName ?? 'there' }}
+      </h1>
+    </div>
+    <div class="flex items-center gap-3">
+      @if (isAdmin()) {
+        <a
+          routerLink="/admin"
+          class="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--glass-border)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        >
+          <svg lucideShieldCheck class="h-4 w-4"></svg>
+          Admin panel
+        </a>
+      }
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--glass-border)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        (click)="logout()"
+      >
+        <svg lucideLogOut class="h-4 w-4"></svg>
+        Sign out
+      </button>
+    </div>
+  </app-glass-card>
+
+  @defer (on viewport) {
+    @if (accountsStore.loading() && accountsStore.accounts().length === 0) {
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-skeleton class="h-40" />
+        <app-skeleton class="h-40" />
+      </div>
+    } @else if (accountsStore.accounts().length === 0) {
+      <app-glass-card padding="lg" class="block text-center text-sm text-[var(--text-secondary)]">
+        You don't have any accounts yet.
+      </app-glass-card>
+    } @else {
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (account of accountsStore.accounts(); track account.id) {
+          <app-account-card-widget [account]="account" />
+        }
+      </div>
+    }
+  } @placeholder {
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-skeleton class="h-40" />
+      <app-skeleton class="h-40" />
+    </div>
+  }
+
+  <app-glass-card padding="lg" class="block">
+    <div class="flex flex-wrap gap-3">
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--accent-violet-strong)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+        [disabled]="!hasAccounts()"
+        (click)="transferModalOpen.set(true)"
+      >
+        <svg lucideArrowLeftRight class="h-4 w-4"></svg>
+        Transfer funds
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--glass-border)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        (click)="openAccountModalOpen.set(true)"
+      >
+        <svg lucidePlus class="h-4 w-4"></svg>
+        Open account
+      </button>
+    </div>
+  </app-glass-card>
+
+  @defer (on viewport) {
+    <app-glass-card padding="lg" class="block">
+      <app-transaction-history />
+    </app-glass-card>
+  } @placeholder {
+    <app-skeleton class="h-64" />
+  }
+</div>
+
+<app-transfer-funds-modal [open]="transferModalOpen()" (closed)="transferModalOpen.set(false)" />
+<app-open-account-modal [open]="openAccountModalOpen()" (closed)="openAccountModalOpen.set(false)" />

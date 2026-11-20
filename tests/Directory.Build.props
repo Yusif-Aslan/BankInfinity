@@ -1,0 +1,17 @@
+<!-- tests/Directory.Build.props -->
+<Project>
+
+    <!-- MSBuild does not automatically chain to the parent Directory.Build.props once a
+         nested one is found closer to the project — it must be imported explicitly. -->
+    <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />
+
+    <!-- Test-only relaxations on top of the root settings: -->
+    <PropertyGroup>
+        <!-- CA1707: "remove underscores from member names" — fights the standard
+             MethodUnderTest_Scenario_ExpectedBehavior xunit naming convention.
+             CA1711: "type name should not end in Collection" — fights xunit's own
+             [CollectionDefinition] naming convention (FooCollection). -->
+        <NoWarn>$(NoWarn);CA1707;CA1711</NoWarn>
+    </PropertyGroup>
+
+</Project>

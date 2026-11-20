@@ -1,0 +1,78 @@
+name: bankinfinity
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bankinfinity}
+      POSTGRES_USER: ${POSTGRES_USER:-bankinfinity}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bankinfinity} -d ${POSTGRES_DB:-bankinfinity}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-bankinfinity}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change-me}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/BankInfinity.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Postgres: >-
+        Host=postgres;Port=5432;Database=${POSTGRES_DB:-bankinfinity};
+        Username=${POSTGRES_USER:-bankinfinity};Password=${POSTGRES_PASSWORD:-change-me}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: ${RABBITMQ_USER:-bankinfinity}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-change-me}
+      Jwt__SigningKey: ${Jwt__SigningKey}
+      Jwt__Issuer: ${Jwt__Issuer:-BankInfinity}
+      Jwt__Audience: ${Jwt__Audience:-BankInfinity.Client}
+      Groq__ApiKey: ${Groq__ApiKey}
+      Groq__BaseUrl: ${Groq__BaseUrl:-https://api.groq.com/openai/v1/}
+      Groq__Model: ${Groq__Model:-llama-3.3-70b-versatile}
+      Email__SmtpHost: ${Email__SmtpHost}
+      Email__SmtpPort: ${Email__SmtpPort:-587}
+      Email__Username: ${Email__Username}
+      Email__Password: ${Email__Password}
+      Email__FromAddress: ${Email__FromAddress}
+      Email__FromName: ${Email__FromName:-BankInfinity}
+      Frontend__BaseUrl: ${Frontend__BaseUrl:-http://localhost:4200}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
+  rabbitmq-data:

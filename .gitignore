@@ -3,3 +3,12 @@ obj/
 /packages/
 riderModule.iml
 /_ReSharper.Caches/
+# IDE / test output
+.idea/
+TestResults/
+
+# Local dev credentials (generated, never commit)
+dev-accounts.local.md
+
+# Local environment (copy of .env.example with real values)
+.env

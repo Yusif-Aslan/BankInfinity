@@ -1,0 +1,107 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h2 class="text-lg font-semibold text-[var(--text-primary)]">Transaction history</h2>
+  @if (accountsStore.accounts().length > 0) {
+    <select
+      class="max-w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-cyber-blue)]"
+      [value]="selectedAccountId()"
+      (change)="onAccountChange($event)"
+    >
+      @for (account of accountsStore.accounts(); track account.id) {
+        <option [value]="account.id">{{ account.accountNumber }}</option>
+      }
+    </select>
+  }
+</div>
+
+<div class="mt-4">
+  @if (!pager()) {
+    <p class="text-sm text-[var(--text-secondary)]">Open an account to see its transaction history.</p>
+  } @else {
+    @let p = pager()!;
+    @if (p.loading() && p.items().length === 0) {
+      <div class="space-y-2">
+        <app-skeleton class="h-14" />
+        <app-skeleton class="h-14" />
+        <app-skeleton class="h-14" />
+      </div>
+    } @else if (p.error() && p.items().length === 0) {
+      <div class="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2">
+        <p class="text-sm text-[var(--danger)]">Couldn't load transactions.</p>
+        <button
+          type="button"
+          class="shrink-0 rounded-[var(--radius-control)] border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+          (click)="loadMore()"
+        >
+          Try again
+        </button>
+      </div>
+    } @else if (p.items().length === 0) {
+      <p class="text-sm text-[var(--text-secondary)]">No transactions yet.</p>
+    } @else {
+      <ul class="divide-y divide-[var(--glass-border)]">
+        @for (transaction of p.items(); track transaction.id) {
+          <li class="flex items-center gap-3 py-3">
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+              [class]="isCredit(transaction.type) ? 'bg-emerald-400/10 text-emerald-400' : 'bg-red-400/10 text-red-400'"
+            >
+              @switch (transaction.type) {
+                @case (TransactionType.Deposit) {
+                  <svg lucideArrowDownToLine class="h-4 w-4"></svg>
+                }
+                @case (TransactionType.Withdrawal) {
+                  <svg lucideArrowUpFromLine class="h-4 w-4"></svg>
+                }
+                @case (TransactionType.TransferOut) {
+                  <svg lucideArrowUpRight class="h-4 w-4"></svg>
+                }
+                @case (TransactionType.TransferIn) {
+                  <svg lucideArrowDownLeft class="h-4 w-4"></svg>
+                }
+                @case (TransactionType.CardPurchase) {
+                  <svg lucideCreditCard class="h-4 w-4"></svg>
+                }
+                @case (TransactionType.InterestAccrual) {
+                  <svg lucideTrendingUp class="h-4 w-4"></svg>
+                }
+                @case (TransactionType.Fee) {
+                  <svg lucideReceipt class="h-4 w-4"></svg>
+                }
+              }
+            </span>
+
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium text-[var(--text-primary)]">{{ transaction.description }}</p>
+              <div class="mt-1 flex items-center gap-2">
+                <app-category-badge [category]="transaction.category" />
+                <span class="text-xs text-[var(--text-muted)]">
+                  {{ transaction.createdAtUtc | date: 'MMM d, y, h:mm a' }}
+                </span>
+              </div>
+            </div>
+
+            <p
+              class="shrink-0 text-sm font-semibold"
+              [class]="isCredit(transaction.type) ? 'text-emerald-400' : 'text-[var(--text-primary)]'"
+            >
+              {{ formatAmount(transaction) }}
+            </p>
+          </li>
+        }
+      </ul>
+
+      @if (p.hasMore()) {
+        <div class="mt-4 text-center">
+          <button
+            type="button"
+            class="rounded-[var(--radius-control)] border border-[var(--glass-border)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+            [disabled]="p.loading()"
+            (click)="loadMore()"
+          >
+            {{ p.loading() ? 'Loading…' : 'Load more' }}
+          </button>
+        </div>
+      }
+    }
+  }
+</div>

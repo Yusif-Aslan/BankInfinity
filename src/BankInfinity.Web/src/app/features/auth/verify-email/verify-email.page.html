@@ -1,0 +1,32 @@
+<div class="flex min-h-screen items-center justify-center p-6">
+  <app-glass-card padding="lg" class="w-full max-w-sm text-center">
+    @switch (status()) {
+      @case ('verifying') {
+        <svg lucideLoaderCircle class="mx-auto h-8 w-8 animate-spin text-[var(--accent-cyber-blue)]"></svg>
+        <p class="mt-4 text-sm text-[var(--text-secondary)]">Verifying your email…</p>
+      }
+      @case ('success') {
+        <svg lucideCircleCheck class="mx-auto h-10 w-10 text-[var(--accent-emerald)]"></svg>
+        <h1 class="mt-4 text-xl font-semibold text-[var(--text-primary)]">Email verified</h1>
+        <p class="mt-2 text-sm text-[var(--text-secondary)]">You can now sign in to your account.</p>
+        <a
+          routerLink="/login"
+          class="mt-6 inline-block rounded-[var(--radius-control)] bg-[var(--accent-violet-strong)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+        >
+          Sign in
+        </a>
+      }
+      @case ('error') {
+        <svg lucideCircleX class="mx-auto h-10 w-10 text-[var(--danger)]"></svg>
+        <h1 class="mt-4 text-xl font-semibold text-[var(--text-primary)]">Verification failed</h1>
+        <p class="mt-2 text-sm text-[var(--text-secondary)]">{{ errorMessage() }}</p>
+        <a
+          routerLink="/login"
+          class="mt-6 inline-block text-sm font-medium text-[var(--accent-cyber-blue)] hover:underline"
+        >
+          Back to sign in
+        </a>
+      }
+    }
+  </app-glass-card>
+</div>

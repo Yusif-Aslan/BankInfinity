@@ -1,0 +1,42 @@
+:root {
+  /* Native controls (select dropdown lists, date pickers, scrollbars) render dark too —
+     without this the <option> list is white with near-white text. */
+  color-scheme: dark;
+
+  --bg-base: #090d16;
+  --bg-elevated: #0f172a;
+
+  /* Cards are a dark tint, not a near-clear wash: text must sit on a dark, predictable
+     surface regardless of which part of the colourful background is behind it. */
+  --glass-bg: rgba(15, 23, 42, 0.72);
+  --glass-bg-hover: rgba(15, 23, 42, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-blur: 16px;
+
+  /* Bright accents: icons, links, focus rings, success/info text on dark surfaces. */
+  --accent-violet: #8b5cf6;
+  --accent-emerald: #10b981;
+  --accent-cyber-blue: #38bdf8;
+
+  /* Strong accents: filled buttons/badges carrying white text (>= 4.5:1 with #fff). */
+  --accent-violet-strong: #6d28d9;
+  --accent-emerald-strong: #047857;
+
+  /* Background glow kept, but toned down so the page stays dark behind every card. */
+  --gradient-mesh: radial-gradient(at 20% 20%, color-mix(in srgb, var(--accent-violet) 45%, transparent) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, color-mix(in srgb, var(--accent-cyber-blue) 35%, transparent) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, color-mix(in srgb, var(--accent-emerald) 35%, transparent) 0px, transparent 50%);
+
+  /* Contrast on --glass-bg over --bg-base: primary ~17:1, secondary ~12:1, muted ~7:1. */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --success: var(--accent-emerald);
+  --info: var(--accent-cyber-blue);
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+}

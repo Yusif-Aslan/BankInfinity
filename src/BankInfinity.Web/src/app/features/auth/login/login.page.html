@@ -1,0 +1,76 @@
+<div class="flex min-h-screen items-center justify-center p-6">
+  <app-glass-card padding="lg" class="w-full max-w-md">
+    <div class="mb-6 text-center">
+      <h1 class="text-2xl font-semibold text-[var(--text-primary)]">Welcome back</h1>
+      <p class="mt-1 text-sm text-[var(--text-secondary)]">Sign in to your BankInfinity account</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4" novalidate>
+      <div>
+        <label for="email" class="mb-1.5 block text-sm font-medium text-[var(--text-secondary)]">Email</label>
+        <div class="relative">
+          <svg
+            lucideMail
+            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+          ></svg>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            class="w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 py-2.5 pl-10 pr-3 text-sm text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--accent-cyber-blue)]"
+          />
+        </div>
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <p class="mt-1.5 text-xs text-[var(--danger)]">Enter a valid email address.</p>
+        }
+      </div>
+
+      <div>
+        <div class="mb-1.5 flex items-center justify-between">
+          <label for="password" class="block text-sm font-medium text-[var(--text-secondary)]">Password</label>
+          <a routerLink="/forgot-password" class="text-xs font-medium text-[var(--accent-cyber-blue)] hover:underline">
+            Forgot password?
+          </a>
+        </div>
+        <div class="relative">
+          <svg
+            lucideLockKeyhole
+            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+          ></svg>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            class="w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 py-2.5 pl-10 pr-3 text-sm text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--accent-cyber-blue)]"
+          />
+        </div>
+        @if (form.controls.password.invalid && form.controls.password.touched) {
+          <p class="mt-1.5 text-xs text-[var(--danger)]">Password is required.</p>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <p
+          class="rounded-[var(--radius-control)] border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-sm text-[var(--danger)]"
+        >
+          {{ errorMessage() }}
+        </p>
+      }
+
+      <button
+        type="submit"
+        class="w-full rounded-[var(--radius-control)] bg-[var(--accent-violet-strong)] py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="submitting()"
+      >
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-[var(--text-secondary)]">
+      Don't have an account?
+      <a routerLink="/register" class="font-medium text-[var(--accent-cyber-blue)] hover:underline">Create one</a>
+    </p>
+  </app-glass-card>
+</div>

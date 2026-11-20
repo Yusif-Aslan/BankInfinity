@@ -1,0 +1,22 @@
+<!-- Directory.Build.props -->
+<Project>
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>14.0</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <AnalysisLevel>latest-recommended</AnalysisLevel>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <!-- CS1591: missing XML doc comment — comments are reserved for non-obvious WHY, not every public member.
+             CA1716: 'Error' as a type name — the Result-pattern type name is intentional; not renaming it.
+             CA1000: static members on generic types — deliberate factory methods (Result<T>.Success, PagedResult<T>.Empty).
+             CA1848/CA1873: LoggerMessage source-gen delegates — would require converting every log call in the
+             codebase into a partial-method delegate for a purely perf-tier suggestion; plain ILogger calls are used
+             throughout by design. -->
+        <NoWarn>$(NoWarn);CS1591;CA1716;CA1000;CA1848;CA1873</NoWarn>
+    </PropertyGroup>
+
+</Project>

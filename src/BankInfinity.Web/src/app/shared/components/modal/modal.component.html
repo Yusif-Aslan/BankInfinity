@@ -1,0 +1,19 @@
+@if (open()) {
+  <div class="fixed inset-0 z-40 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" (click)="requestClose()"></div>
+    <div class="glass-card relative z-10 block w-full max-w-md p-6" role="dialog" aria-modal="true">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-[var(--text-primary)]">{{ title() }}</h2>
+        <button
+          type="button"
+          class="text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+          (click)="requestClose()"
+          aria-label="Close"
+        >
+          <svg lucideX class="h-5 w-5"></svg>
+        </button>
+      </div>
+      <ng-content />
+    </div>
+  </div>
+}

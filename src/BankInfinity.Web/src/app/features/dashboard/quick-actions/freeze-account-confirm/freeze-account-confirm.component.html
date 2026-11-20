@@ -1,0 +1,26 @@
+<app-modal [open]="open()" title="Freeze account" (closed)="cancel()">
+  @if (account(); as acc) {
+    <p class="text-sm text-[var(--text-secondary)]">
+      Freezing this account blocks new transfers and card transactions until it's unfrozen.
+    </p>
+    <p class="mt-3 text-sm font-medium text-[var(--text-primary)]">{{ maskedNumber() }}</p>
+
+    <div class="mt-6 flex justify-end gap-3">
+      <button
+        type="button"
+        class="rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        (click)="cancel()"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="rounded-[var(--radius-control)] bg-[var(--danger)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="freezing()"
+        (click)="confirmFreeze()"
+      >
+        {{ freezing() ? 'Freezing…' : 'Freeze account' }}
+      </button>
+    </div>
+  }
+</app-modal>

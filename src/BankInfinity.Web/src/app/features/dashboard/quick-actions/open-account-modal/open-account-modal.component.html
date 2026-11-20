@@ -1,0 +1,53 @@
+<app-modal [open]="open()" title="Open a new account" (closed)="cancel()">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4" novalidate>
+    <div>
+      <label for="type" class="mb-1.5 block text-sm font-medium text-[var(--text-secondary)]">Account type</label>
+      <select
+        id="type"
+        formControlName="type"
+        class="w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-cyber-blue)]"
+      >
+        <option [ngValue]="AccountType.Checking">Checking</option>
+        <option [ngValue]="AccountType.Savings">Savings</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="currency" class="mb-1.5 block text-sm font-medium text-[var(--text-secondary)]">Currency</label>
+      <select
+        id="currency"
+        formControlName="currency"
+        class="w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-cyber-blue)]"
+      >
+        <option [ngValue]="Currency.Usd">USD</option>
+        <option [ngValue]="Currency.Eur">EUR</option>
+        <option [ngValue]="Currency.Gbp">GBP</option>
+      </select>
+    </div>
+
+    @if (bannerError()) {
+      <p
+        class="rounded-[var(--radius-control)] border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-sm text-[var(--danger)]"
+      >
+        {{ bannerError() }}
+      </p>
+    }
+
+    <div class="flex justify-end gap-3 pt-2">
+      <button
+        type="button"
+        class="rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        (click)="cancel()"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        class="rounded-[var(--radius-control)] bg-[var(--accent-violet-strong)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="submitting()"
+      >
+        {{ submitting() ? 'Opening…' : 'Open account' }}
+      </button>
+    </div>
+  </form>
+</app-modal>
