@@ -25,8 +25,7 @@ public class DailyInterestAccrualTests(IntegrationTestFixture fixture)
     [Fact]
     public async Task Accrual_MoreDueAccountsThanOneBatch_CreditsEveryAccountOnceAndSecondRunCreditsNone()
     {
-        var auth = await fixture.CreateAuthenticatedClientAsync($"interest-{Guid.NewGuid():N}@example.com", "Password123!");
-        var accountIds = await AccountSeeding.SeedSavingsAccountsAsync(fixture, auth.UserId, 250, SeedBalance, InterestRate);
+        var accountIds = await AccountSeeding.SeedSavingsAccountsAsync(fixture, 250, SeedBalance, InterestRate);
 
         await RunAccrualAsync();
 
@@ -45,8 +44,7 @@ public class DailyInterestAccrualTests(IntegrationTestFixture fixture)
     [Fact]
     public async Task Accrual_AccountRowLockedByConcurrentTransaction_WaitsForLockThenAccruesOnCommittedBalance()
     {
-        var auth = await fixture.CreateAuthenticatedClientAsync($"interest-lock-{Guid.NewGuid():N}@example.com", "Password123!");
-        var accountIds = await AccountSeeding.SeedSavingsAccountsAsync(fixture, auth.UserId, 3, SeedBalance, InterestRate);
+        var accountIds = await AccountSeeding.SeedSavingsAccountsAsync(fixture, 3, SeedBalance, InterestRate);
         var lockedAccountId = accountIds[1];
 
         await using var holder = new NpgsqlConnection(fixture.PostgresConnectionString);

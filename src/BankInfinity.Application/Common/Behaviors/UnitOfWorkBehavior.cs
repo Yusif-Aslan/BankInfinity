@@ -1,4 +1,5 @@
 // src/BankInfinity.Application/Common/Behaviors/UnitOfWorkBehavior.cs
+using System.Collections.Frozen;
 using BankInfinity.Application.Common.Abstractions;
 using BankInfinity.Application.Common.Exceptions;
 using BankInfinity.Application.Common.Interfaces.Persistence;
@@ -20,6 +21,16 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>(
     where TRequest : notnull
     where TResponse : Result
 {
+    // Unique indexes that back a check-then-insert rule in a handler: losing the race surfaces as
+    // the same error the handler's own check would have returned. Names missing here are bugs and
+    // are rethrown.
+    private static readonly FrozenDictionary<string, Error> UniqueConstraintErrors = new Dictionary<string, Error>
+    {
+        ["IX_Accounts_UserId_Type_Currency_Open"] = Error.Conflict(
+            ErrorCodes.Account.AlreadyExists,
+            "You already have an open account of this type and currency.")
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
     public async Task<TResponse> Handle(
         TRequest request,
         RequestHandlerDelegate<TResponse> next,
@@ -56,6 +67,14 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>(
             return CreateFailure(Error.Conflict(
                 ErrorCodes.Account.ConcurrencyConflict,
                 "The record was modified by another operation. Retry with the same Idempotency-Key."));
+        }
+        catch (UniqueConstraintViolationException ex) when (UniqueConstraintErrors.TryGetValue(ex.ConstraintName, out var error))
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+
+            logger.LogWarning(ex, "Unique constraint {ConstraintName} rejected {RequestName}", ex.ConstraintName, typeof(TRequest).Name);
+
+            return CreateFailure(error);
         }
         catch
         {

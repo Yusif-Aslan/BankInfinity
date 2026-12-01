@@ -1,5 +1,6 @@
 // src/BankInfinity.Application/Common/Interfaces/Persistence/IAccountRepository.cs
 using BankInfinity.Domain.Entities;
+using BankInfinity.Domain.Enums;
 
 namespace BankInfinity.Application.Common.Interfaces.Persistence;
 
@@ -21,6 +22,13 @@ public interface IAccountRepository : IRepository<Account>
     Task<IReadOnlyList<Account>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<bool> IsOwnedByAsync(Guid accountId, Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>True when the user already holds a non-closed account of this type and currency.</summary>
+    Task<bool> ExistsOpenAsync(
+        Guid userId,
+        AccountType type,
+        Currency currency,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// One keyset page of Active savings accounts not yet accrued on <paramref name="asOfUtc"/>'s
