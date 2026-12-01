@@ -1,5 +1,4 @@
 // src/BankInfinity.Infrastructure/Persistence/Repositories/AccountRepository.cs
-using System.Runtime.CompilerServices;
 using BankInfinity.Application.Common.Exceptions;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Domain.Entities;
@@ -78,20 +77,25 @@ public sealed class AccountRepository(BankInfinityDbContext dbContext) : IAccoun
             .AnyAsync(a => a.Id == accountId && a.UserId == userId, cancellationToken)
             .ConfigureAwait(false);
 
-    // batchSize governs how often the caller (AccrueDailyInterestCommandHandler) commits, not
-    // the shape of this query — the underlying reader already streams row-by-row without
-    // buffering the whole table.
-    public async IAsyncEnumerable<Account> StreamActiveSavingsAccountsAsync(
+    public async Task<IReadOnlyList<Guid>> GetDueSavingsAccountIdsAsync(
         DateTime asOfUtc,
-        int batchSize,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        Guid? afterId,
+        int take,
+        CancellationToken cancellationToken = default)
     {
         var query = dbContext.Accounts
+            .AsNoTracking()
             .Where(a => a.Type == AccountType.Savings && a.Status == AccountStatus.Active)
-            .Where(a => a.LastInterestAccrualUtc == null || a.LastInterestAccrualUtc.Value.Date < asOfUtc.Date)
-            .OrderBy(a => a.Id);
+            .Where(a => a.LastInterestAccrualUtc == null || a.LastInterestAccrualUtc.Value.Date < asOfUtc.Date);
 
-        await foreach (var account in query.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return account;
+        if (afterId is { } lastSeenId)
+            query = query.Where(a => a.Id > lastSeenId);
+
+        return await query
+            .OrderBy(a => a.Id)
+            .Select(a => a.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

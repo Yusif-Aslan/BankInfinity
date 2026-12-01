@@ -25,5 +25,12 @@ public interface IUnitOfWork
         IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Forgets every tracked entity and pending change. Needed by handlers that run several
+    /// transactions in one scope: after a rollback the in-memory changes would otherwise be
+    /// saved again by the next transaction, outside its locks.
+    /// </summary>
+    void ClearTrackedChanges();
+
     bool HasActiveTransaction { get; }
 }
