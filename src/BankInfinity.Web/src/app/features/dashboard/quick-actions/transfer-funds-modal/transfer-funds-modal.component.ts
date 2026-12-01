@@ -196,7 +196,7 @@ export class TransferFundsModalComponent {
 
   private applyError(error: unknown): void {
     if (error instanceof ApiError) {
-      const message = resolveErrorMessage(error.code, error.message).body;
+      const message = resolveErrorMessage(error.code, error.message, error.retryAfterSeconds).body;
       if (INLINE_AMOUNT_ERROR_CODES.has(error.code)) {
         this.amountFieldError.set(message);
       } else {

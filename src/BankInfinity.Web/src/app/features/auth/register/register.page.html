@@ -93,6 +93,40 @@
           }
         </div>
 
+        <div>
+          <label for="acceptTerms" class="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+            <input
+              id="acceptTerms"
+              type="checkbox"
+              formControlName="acceptTerms"
+              class="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-violet-strong)]"
+            />
+            <span>
+              I accept the
+              <a
+                routerLink="/terms"
+                target="_blank"
+                rel="noopener"
+                class="font-medium text-[var(--accent-cyber-blue)] hover:underline"
+                >Terms of Service</a
+              >
+              and have read the
+              <a
+                routerLink="/privacy"
+                target="_blank"
+                rel="noopener"
+                class="font-medium text-[var(--accent-cyber-blue)] hover:underline"
+                >Privacy Policy</a
+              >
+            </span>
+          </label>
+          @if (form.controls.acceptTerms.invalid && form.controls.acceptTerms.touched) {
+            <p class="mt-1.5 text-xs text-[var(--danger)]">
+              You need to accept the Terms of Service and the Privacy Policy to create an account.
+            </p>
+          }
+        </div>
+
         @if (errorMessage()) {
           <p
             class="rounded-[var(--radius-control)] border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-sm text-[var(--danger)]"

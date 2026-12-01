@@ -25,6 +25,10 @@ export const ERROR_MESSAGE_REGISTRY: Record<string, ErrorMessageEntry> = {
     headline: 'Session refreshed',
     body: 'Your session token was refreshed — please try again.',
   },
+  'common.rate_limited': {
+    headline: 'Too many attempts',
+    body: "You've made too many requests in a short time.",
+  },
   'idempotency.key_missing': {
     headline: 'Request incomplete',
     body: 'This action is missing required tracking information. Please retry.',
@@ -111,6 +115,22 @@ export const ERROR_MESSAGE_REGISTRY: Record<string, ErrorMessageEntry> = {
   },
 };
 
-export function resolveErrorMessage(code: string, fallbackDetail: string): ErrorMessageEntry {
-  return ERROR_MESSAGE_REGISTRY[code] ?? { headline: 'Error', body: fallbackDetail };
+export function resolveErrorMessage(
+  code: string,
+  fallbackDetail: string,
+  retryAfterSeconds?: number,
+): ErrorMessageEntry {
+  const entry = ERROR_MESSAGE_REGISTRY[code] ?? { headline: 'Error', body: fallbackDetail };
+  if (retryAfterSeconds === undefined) {
+    return entry;
+  }
+  return { headline: entry.headline, body: `${entry.body} Try again in ${formatRetryAfter(retryAfterSeconds)}.` };
+}
+
+function formatRetryAfter(seconds: number): string {
+  if (seconds < 60) {
+    return seconds === 1 ? '1 second' : `${seconds} seconds`;
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
