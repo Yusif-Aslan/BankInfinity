@@ -1,4 +1,5 @@
 // src/BankInfinity.Api/Filters/AntiforgeryActionFilter.cs
+using BankInfinity.Application.Common.Models;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -30,7 +31,7 @@ public sealed class AntiforgeryActionFilter(IAntiforgery antiforgery) : IAsyncAc
                 context.Result = new ObjectResult(new ProblemDetails
                 {
                     Status = StatusCodes.Status403Forbidden,
-                    Title = "common.csrf_validation_failed",
+                    Title = ErrorCodes.Common.CsrfValidationFailed,
                     Detail = "Missing or invalid CSRF token."
                 })
                 {

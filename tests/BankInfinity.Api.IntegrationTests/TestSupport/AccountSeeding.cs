@@ -51,6 +51,31 @@ internal static class AccountSeeding
         return (accountA.Id, accountB.Id);
     }
 
+    public static async Task<IReadOnlyList<Guid>> SeedSavingsAccountsAsync(
+        IntegrationTestFixture fixture,
+        Guid userId,
+        int count,
+        decimal balance,
+        decimal interestRate)
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<BankInfinityDbContext>();
+
+        var accounts = new List<Account>(count);
+
+        for (var i = 0; i < count; i++)
+        {
+            var account = Account.Open(userId, AccountType.Savings, Currency.Usd, interestRate);
+            account.Credit(Money.Create(balance, Currency.Usd), "seed", null, TransactionType.Deposit);
+            accounts.Add(account);
+        }
+
+        dbContext.Accounts.AddRange(accounts);
+        await dbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return accounts.Select(a => a.Id).ToList();
+    }
+
     public static async Task<decimal> GetBalanceAsync(AuthenticatedClient auth, Guid accountId)
     {
         var balance = await auth.Client.GetFromJsonAsync<AccountBalanceResponse>($"/api/accounts/{accountId}/balance");

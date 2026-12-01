@@ -13,6 +13,7 @@ public static class ErrorCodes
         public const string Unexpected = "common.unexpected_error";
         public const string Unauthorized = "common.unauthorized";
         public const string Forbidden = "common.forbidden";
+        public const string CsrfValidationFailed = "common.csrf_validation_failed";
     }
 
     public static class Idempotency

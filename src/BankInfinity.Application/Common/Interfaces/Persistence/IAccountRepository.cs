@@ -22,9 +22,15 @@ public interface IAccountRepository : IRepository<Account>
 
     Task<bool> IsOwnedByAsync(Guid accountId, Guid userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Streamed so the nightly interest job never materialises the whole table.</summary>
-    IAsyncEnumerable<Account> StreamActiveSavingsAccountsAsync(
+    /// <summary>
+    /// One keyset page of Active savings accounts not yet accrued on <paramref name="asOfUtc"/>'s
+    /// date, ids only, ascending. Pass the last id of the previous page as
+    /// <paramref name="afterId"/> (<c>null</c> for the first page). The query completes before
+    /// returning, so no reader stays open while the caller locks and saves the page.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetDueSavingsAccountIdsAsync(
         DateTime asOfUtc,
-        int batchSize,
+        Guid? afterId,
+        int take,
         CancellationToken cancellationToken = default);
 }

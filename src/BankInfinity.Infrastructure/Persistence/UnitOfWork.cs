@@ -43,6 +43,8 @@ public sealed class UnitOfWork(BankInfinityDbContext dbContext) : IUnitOfWork
         return new EfTransactionScope(transaction, () => _currentTransaction = null);
     }
 
+    public void ClearTrackedChanges() => dbContext.ChangeTracker.Clear();
+
     private sealed class EfTransactionScope(IDbContextTransaction transaction, Action onDisposed) : ITransactionScope
     {
         public Task CommitAsync(CancellationToken cancellationToken = default) =>
