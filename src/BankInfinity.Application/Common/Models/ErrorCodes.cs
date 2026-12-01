@@ -31,6 +31,7 @@ public static class ErrorCodes
         public const string NotOwned = "account.not_owned";
         public const string ConcurrencyConflict = "account.concurrency_conflict";
         public const string CurrencyMismatch = "account.currency_mismatch";
+        public const string AlreadyExists = "account.already_exists";
     }
 
     public static class Transfer

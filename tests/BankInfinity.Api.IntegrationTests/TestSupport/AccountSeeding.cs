@@ -41,7 +41,8 @@ internal static class AccountSeeding
         if (balanceA > 0)
             accountA.Credit(Money.Create(balanceA, Currency.Usd), "seed", null, TransactionType.Deposit);
 
-        var accountB = Account.Open(userId, AccountType.Checking, Currency.Usd);
+        // Savings, not a second Checking: a user holds at most one open account per type and currency.
+        var accountB = Account.Open(userId, AccountType.Savings, Currency.Usd);
         if (balanceB > 0)
             accountB.Credit(Money.Create(balanceB, Currency.Usd), "seed", null, TransactionType.Deposit);
 
@@ -51,9 +52,9 @@ internal static class AccountSeeding
         return (accountA.Id, accountB.Id);
     }
 
+    /// <summary>Each account gets its own owner id: one user may hold only one open Savings/USD account.</summary>
     public static async Task<IReadOnlyList<Guid>> SeedSavingsAccountsAsync(
         IntegrationTestFixture fixture,
-        Guid userId,
         int count,
         decimal balance,
         decimal interestRate)
@@ -65,7 +66,7 @@ internal static class AccountSeeding
 
         for (var i = 0; i < count; i++)
         {
-            var account = Account.Open(userId, AccountType.Savings, Currency.Usd, interestRate);
+            var account = Account.Open(Guid.CreateVersion7(), AccountType.Savings, Currency.Usd, interestRate);
             account.Credit(Money.Create(balance, Currency.Usd), "seed", null, TransactionType.Deposit);
             accounts.Add(account);
         }

@@ -77,6 +77,20 @@ public sealed class AccountRepository(BankInfinityDbContext dbContext) : IAccoun
             .AnyAsync(a => a.Id == accountId && a.UserId == userId, cancellationToken)
             .ConfigureAwait(false);
 
+    public async Task<bool> ExistsOpenAsync(
+        Guid userId,
+        AccountType type,
+        Currency currency,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Accounts
+            .AnyAsync(
+                a => a.UserId == userId
+                    && a.Type == type
+                    && a.Balance.Currency == currency
+                    && a.Status != AccountStatus.Closed,
+                cancellationToken)
+            .ConfigureAwait(false);
+
     public async Task<IReadOnlyList<Guid>> GetDueSavingsAccountIdsAsync(
         DateTime asOfUtc,
         Guid? afterId,

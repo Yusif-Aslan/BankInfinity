@@ -24,6 +24,10 @@ export class AccountService {
     return this.http.post<void>(`${this.baseUrl}/${accountId}/freeze`, {});
   }
 
+  unfreeze(accountId: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${accountId}/unfreeze`, {});
+  }
+
   close(accountId: string): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/${accountId}/close`, {});
   }

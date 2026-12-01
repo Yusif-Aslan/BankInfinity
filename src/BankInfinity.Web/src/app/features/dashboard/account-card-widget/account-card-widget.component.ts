@@ -7,6 +7,7 @@ import { UiStore } from '../../../core/state/ui.store';
 import { BalanceVisibilityToggleComponent } from '../../../shared/components/balance-visibility-toggle/balance-visibility-toggle.component';
 import { formatCurrencyAmount, maskAccountNumber } from '../../../shared/utils/format-currency';
 import { FreezeAccountConfirmComponent } from '../quick-actions/freeze-account-confirm/freeze-account-confirm.component';
+import { UnfreezeAccountConfirmComponent } from '../quick-actions/unfreeze-account-confirm/unfreeze-account-confirm.component';
 
 const TYPE_GRADIENT: Record<AccountType, string> = {
   [AccountType.Checking]: 'from-violet-600/50 via-slate-900/20 to-cyan-500/40',
@@ -26,7 +27,7 @@ const STATUS_LABEL: Partial<Record<AccountStatus, string>> = {
 @Component({
   selector: 'app-account-card-widget',
   standalone: true,
-  imports: [LucideLandmark, LucidePiggyBank, LucideSnowflake, LucideCopy, LucideCheck, BalanceVisibilityToggleComponent, FreezeAccountConfirmComponent],
+  imports: [LucideLandmark, LucidePiggyBank, LucideSnowflake, LucideCopy, LucideCheck, BalanceVisibilityToggleComponent, FreezeAccountConfirmComponent, UnfreezeAccountConfirmComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-card-widget.component.html',
 })
@@ -47,8 +48,10 @@ export class AccountCardWidgetComponent {
     formatCurrencyAmount(this.account().balance, this.account().currency),
   );
   protected readonly canFreeze = computed(() => this.account().status === AccountStatus.Active);
+  protected readonly canUnfreeze = computed(() => this.account().status === AccountStatus.Frozen);
 
   protected readonly confirmFreezeOpen = signal(false);
+  protected readonly confirmUnfreezeOpen = signal(false);
   protected readonly copied = signal(false);
 
   // The card masks the number; this is how a customer gets the full one to share for transfers.

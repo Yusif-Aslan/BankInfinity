@@ -6,6 +6,7 @@ using BankInfinity.Application.Features.Accounts.Commands.DepositFunds;
 using BankInfinity.Application.Features.Accounts.Queries.LookupAccount;
 using BankInfinity.Application.Features.Accounts.Commands.FreezeAccount;
 using BankInfinity.Application.Features.Accounts.Commands.OpenAccount;
+using BankInfinity.Application.Features.Accounts.Commands.UnfreezeAccount;
 using BankInfinity.Application.Features.Accounts.Queries.GetAccountBalance;
 using BankInfinity.Application.Features.Accounts.Queries.GetMyAccounts;
 using MediatR;
@@ -25,13 +26,20 @@ public sealed class AccountsController(ISender sender) : ControllerBase
         var command = new OpenAccountCommand(request.Type, request.Currency);
         var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
 
-        return result.ToActionResult();
+        return result.ToCreatedResult(nameof(GetBalance), new { accountId = result.Value?.Id });
     }
 
     [HttpPost("{accountId:guid}/freeze")]
     public async Task<IActionResult> Freeze(Guid accountId, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new FreezeAccountCommand(accountId), cancellationToken).ConfigureAwait(false);
+        return result.ToActionResult();
+    }
+
+    [HttpPost("{accountId:guid}/unfreeze")]
+    public async Task<IActionResult> Unfreeze(Guid accountId, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new UnfreezeAccountCommand(accountId), cancellationToken).ConfigureAwait(false);
         return result.ToActionResult();
     }
 

@@ -9,11 +9,22 @@
       {{ typeLabel() }}
     </div>
     @if (statusLabel(); as label) {
-      <span
-        class="rounded-full bg-black/30 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white/90"
-      >
-        {{ label }}
-      </span>
+      <div class="flex items-center gap-2">
+        <span
+          class="rounded-full bg-black/30 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white/90"
+        >
+          {{ label }}
+        </span>
+        @if (canUnfreeze()) {
+          <button
+            type="button"
+            class="rounded-full bg-black/30 px-2.5 py-1 text-xs font-semibold text-white/80 transition-colors hover:bg-black/40 hover:text-white"
+            (click)="confirmUnfreezeOpen.set(true)"
+          >
+            Unfreeze
+          </button>
+        }
+      </div>
     } @else if (canFreeze()) {
       <button
         type="button"
@@ -55,4 +66,10 @@
   [open]="confirmFreezeOpen()"
   [account]="account()"
   (closed)="confirmFreezeOpen.set(false)"
+/>
+
+<app-unfreeze-account-confirm
+  [open]="confirmUnfreezeOpen()"
+  [account]="account()"
+  (closed)="confirmUnfreezeOpen.set(false)"
 />

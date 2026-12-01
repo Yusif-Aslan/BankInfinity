@@ -4,6 +4,7 @@ const CURRENCY_ISO_CODE: Record<Currency, string> = {
   [Currency.Usd]: 'USD',
   [Currency.Eur]: 'EUR',
   [Currency.Gbp]: 'GBP',
+  [Currency.Pln]: 'PLN',
 };
 
 export function currencyCode(currency: Currency): string {

@@ -5,5 +5,6 @@ public enum Currency
 {
     Usd = 0,
     Eur = 1,
-    Gbp = 2
+    Gbp = 2,
+    Pln = 3
 }

@@ -17,7 +17,8 @@ public interface IUnitOfWork
 {
     /// <summary>
     /// Persists tracked changes. Implementations MUST translate ORM concurrency failures
-    /// into <see cref="Exceptions.ConcurrencyConflictException"/>.
+    /// into <see cref="Exceptions.ConcurrencyConflictException"/> and unique violations into
+    /// <see cref="Exceptions.UniqueConstraintViolationException"/>.
     /// </summary>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

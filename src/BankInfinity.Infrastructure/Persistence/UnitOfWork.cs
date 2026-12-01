@@ -28,6 +28,10 @@ public sealed class UnitOfWork(BankInfinityDbContext dbContext) : IUnitOfWork
         {
             throw new ConcurrencyConflictException("A serialization or deadlock failure occurred.", ex);
         }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23505" } uniqueViolation)
+        {
+            throw new UniqueConstraintViolationException(uniqueViolation.ConstraintName ?? string.Empty, ex);
+        }
     }
 
     public async Task<ITransactionScope> BeginTransactionAsync(
