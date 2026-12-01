@@ -181,6 +181,39 @@ public class AccountTests
     }
 
     [Fact]
+    public void Unfreeze_FromFrozen_BecomesActive()
+    {
+        var account = Account.Open(Guid.NewGuid(), AccountType.Checking, Currency.Usd);
+        account.Freeze();
+
+        account.Unfreeze();
+
+        account.Status.Should().Be(AccountStatus.Active);
+    }
+
+    [Fact]
+    public void Unfreeze_FromActive_ThrowsInvalidAccountStateTransitionException()
+    {
+        var account = Account.Open(Guid.NewGuid(), AccountType.Checking, Currency.Usd);
+
+        var act = () => account.Unfreeze();
+
+        act.Should().Throw<InvalidAccountStateTransitionException>();
+    }
+
+    [Fact]
+    public void Unfreeze_FromClosed_ThrowsInvalidAccountStateTransitionException()
+    {
+        var account = Account.Open(Guid.NewGuid(), AccountType.Checking, Currency.Usd);
+        account.Close();
+
+        var act = () => account.Unfreeze();
+
+        act.Should().Throw<InvalidAccountStateTransitionException>();
+        account.Status.Should().Be(AccountStatus.Closed);
+    }
+
+    [Fact]
     public void Close_WithZeroBalance_Succeeds()
     {
         var account = Account.Open(Guid.NewGuid(), AccountType.Checking, Currency.Usd);

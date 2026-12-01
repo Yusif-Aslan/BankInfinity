@@ -124,6 +124,15 @@ public sealed class Account : AuditableEntity, IAggregateRoot
         MarkUpdated();
     }
 
+    public void Unfreeze()
+    {
+        if (Status != AccountStatus.Frozen)
+            throw new InvalidAccountStateTransitionException(Status, AccountStatus.Active);
+
+        Status = AccountStatus.Active;
+        MarkUpdated();
+    }
+
     public void Close()
     {
         if (Status == AccountStatus.Closed)
