@@ -19,10 +19,15 @@
         formControlName="currency"
         class="w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-cyber-blue)]"
       >
-        <option [ngValue]="Currency.Usd">USD</option>
-        <option [ngValue]="Currency.Eur">EUR</option>
-        <option [ngValue]="Currency.Gbp">GBP</option>
+        @for (currency of currencies; track currency) {
+          <option [ngValue]="currency" [disabled]="isHeld(form.controls.type.value, currency)">
+            {{ currencyCode(currency) }}
+          </option>
+        }
       </select>
+      @if (selectionHeld()) {
+        <p class="mt-1.5 text-xs text-[var(--text-secondary)]">You already have this account</p>
+      }
     </div>
 
     @if (bannerError()) {
@@ -44,7 +49,7 @@
       <button
         type="submit"
         class="rounded-[var(--radius-control)] bg-[var(--accent-violet-strong)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-        [disabled]="submitting()"
+        [disabled]="submitting() || selectionHeld()"
       >
         {{ submitting() ? 'Opening…' : 'Open account' }}
       </button>

@@ -61,6 +61,10 @@ export const ERROR_MESSAGE_REGISTRY: Record<string, ErrorMessageEntry> = {
     headline: 'Currency mismatch',
     body: 'Both accounts must use the same currency for this action.',
   },
+  'account.already_exists': {
+    headline: 'Account already exists',
+    body: 'You already have an open account of this type and currency.',
+  },
   'transfer.insufficient_funds': {
     headline: 'Insufficient funds',
     body: "The sending account doesn't have enough balance for this transfer.",
