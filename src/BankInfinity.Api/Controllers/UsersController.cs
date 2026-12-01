@@ -1,6 +1,7 @@
 // src/BankInfinity.Api/Controllers/UsersController.cs
 using BankInfinity.Api.Contracts.Users;
 using BankInfinity.Api.Extensions;
+using BankInfinity.Api.RateLimiting;
 using BankInfinity.Application.Common.Models;
 using BankInfinity.Application.Features.Users.Commands.ApproveKyc;
 using BankInfinity.Application.Features.Users.Commands.RegisterUser;
@@ -10,6 +11,7 @@ using BankInfinity.Application.Features.Users.Queries.GetUsers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BankInfinity.Api.Controllers;
 
@@ -18,16 +20,18 @@ namespace BankInfinity.Api.Controllers;
 public sealed class UsersController(ISender sender) : ControllerBase
 {
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimitPolicies.Register)]
     [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] RegisterUserRequest request, CancellationToken cancellationToken)
     {
-        var command = new RegisterUserCommand(request.FullName, request.Email, request.Password);
+        var command = new RegisterUserCommand(request.FullName, request.Email, request.Password, request.AcceptTerms);
         var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
 
         return result.ToActionResult();
     }
 
     [HttpPost("verify-email")]
+    [EnableRateLimiting(RateLimitPolicies.EmailVerification)]
     [AllowAnonymous]
     public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailRequest request, CancellationToken cancellationToken)
     {

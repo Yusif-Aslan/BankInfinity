@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Users/RegisterUserCommandHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Messaging;
 using BankInfinity.Application.Common.Interfaces.Persistence;
@@ -48,7 +49,7 @@ public class RegisterUserCommandHandlerTests : IDisposable
     {
         _userRepository.EmailExistsAsync("ada@example.com", Arg.Any<CancellationToken>()).Returns(false);
 
-        var command = new RegisterUserCommand("Ada Lovelace", "ada@example.com", "SuperSecret123!");
+        var command = new RegisterUserCommand("Ada Lovelace", "ada@example.com", "SuperSecret123!", AcceptTerms: true);
         var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
@@ -59,11 +60,26 @@ public class RegisterUserCommandHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task Handle_NewEmail_RecordsCurrentTermsVersionAndAcceptanceTime()
+    {
+        var now = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+        _dateTimeProvider.UtcNow.Returns(now);
+        _userRepository.EmailExistsAsync("ada@example.com", Arg.Any<CancellationToken>()).Returns(false);
+
+        var command = new RegisterUserCommand("Ada Lovelace", "ada@example.com", "SuperSecret123!", AcceptTerms: true);
+        await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+        await _userRepository.Received(1).AddAsync(
+            Arg.Is<User>(u => u.TermsVersion == TermsOfService.CurrentVersion && u.TermsAcceptedAtUtc == now),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_EmailAlreadyUsed_ReturnsConflictWithoutStartingTransaction()
     {
         _userRepository.EmailExistsAsync("ada@example.com", Arg.Any<CancellationToken>()).Returns(true);
 
-        var command = new RegisterUserCommand("Ada Lovelace", "ada@example.com", "SuperSecret123!");
+        var command = new RegisterUserCommand("Ada Lovelace", "ada@example.com", "SuperSecret123!", AcceptTerms: true);
         var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();
@@ -76,7 +92,7 @@ public class RegisterUserCommandHandlerTests : IDisposable
     {
         _userRepository.EmailExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
 
-        var command = new RegisterUserCommand("Ada Lovelace", "not-an-email", "SuperSecret123!");
+        var command = new RegisterUserCommand("Ada Lovelace", "not-an-email", "SuperSecret123!", AcceptTerms: true);
         var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();

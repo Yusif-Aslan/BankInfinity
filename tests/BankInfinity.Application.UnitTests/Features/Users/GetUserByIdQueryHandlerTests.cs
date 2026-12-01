@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Users/GetUserByIdQueryHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
 using BankInfinity.Application.Features.Users.Queries.GetUserById;
@@ -16,7 +17,7 @@ public class GetUserByIdQueryHandlerTests
     [Fact]
     public async Task Handle_ExistingUser_ReturnsMappedDto()
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
         _userRepository.GetByIdAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
 
         var result = await CreateHandler().Handle(new GetUserByIdQuery(user.Id), TestContext.Current.CancellationToken);

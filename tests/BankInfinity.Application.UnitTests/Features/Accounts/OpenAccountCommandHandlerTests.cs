@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Accounts/OpenAccountCommandHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
@@ -19,7 +20,7 @@ public class OpenAccountCommandHandlerTests
 
     private User ArrangeCurrentUser(Action<User>? transition = null)
     {
-        var user = User.Register("Account Holder", EmailAddress.Create($"holder-{Guid.NewGuid():N}@example.com"), "hash");
+        var user = User.Register("Account Holder", EmailAddress.Create($"holder-{Guid.NewGuid():N}@example.com"), "hash", TermsOfService.CurrentVersion, DateTime.UtcNow);
         user.VerifyEmail();
         user.ApproveKyc();
         transition?.Invoke(user);

@@ -3,6 +3,7 @@ using System.Text;
 using BankInfinity.Api.Authentication;
 using BankInfinity.Api.Filters;
 using BankInfinity.Api.Middleware;
+using BankInfinity.Api.RateLimiting;
 using BankInfinity.Application;
 using BankInfinity.Infrastructure;
 using BankInfinity.Infrastructure.Identity;
@@ -107,7 +108,16 @@ builder.Services
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // Requests pass through exactly two proxies (Vercel edge -> Render proxy) whose addresses are
+    // not static, so they cannot be allow-listed. Clearing the lists trusts the headers, and the
+    // limit stops at the address the outermost proxy saw — the real client.
+    options.ForwardLimit = 2;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
 });
+
+builder.Services.AddApiRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
@@ -128,10 +138,13 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// After authentication: the per-user policies partition by the caller's "sub" claim.
+app.UseRateLimiter();
+
 app.MapControllers();
 
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).DisableRateLimiting();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).DisableRateLimiting();
 
 app.Run();
 

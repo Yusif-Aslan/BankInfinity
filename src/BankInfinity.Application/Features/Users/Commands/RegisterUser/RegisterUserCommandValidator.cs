@@ -18,5 +18,8 @@ public sealed class RegisterUserCommandValidator : AbstractValidator<RegisterUse
             .MaximumLength(320);
 
         RuleFor(x => x.Password).StrongPassword();
+
+        RuleFor(x => x.AcceptTerms)
+            .Equal(true).WithMessage("You must accept the Terms of Service and the Privacy Policy.");
     }
 }

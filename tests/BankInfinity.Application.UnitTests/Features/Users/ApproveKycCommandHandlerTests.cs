@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Users/ApproveKycCommandHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
@@ -18,7 +19,7 @@ public class ApproveKycCommandHandlerTests
 
     private static User CreatePendingKycUser()
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
         user.VerifyEmail();
         return user;
     }
@@ -63,7 +64,7 @@ public class ApproveKycCommandHandlerTests
     [Fact]
     public async Task Handle_UserNotInPendingKyc_ReturnsDomainMappedConflict()
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
         _currentUser.IsInRole(UserRole.Admin).Returns(true);
         _userRepository.GetByIdAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
 

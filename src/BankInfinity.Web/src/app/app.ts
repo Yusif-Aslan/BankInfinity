@@ -5,6 +5,7 @@ import { ChatDrawerComponent } from './features/chat-assistant/chat-drawer/chat-
 import { AppBootstrapService } from './core/services/app-bootstrap.service';
 import { AuthStore } from './core/state/auth.store';
 import { BackendStatusStore } from './core/state/backend-status.store';
+import { AppFooterComponent } from './shared/components/app-footer/app-footer.component';
 import { GlassCardComponent } from './shared/components/glass-card/glass-card.component';
 import { ToastContainerComponent } from './shared/components/toast-container/toast-container.component';
 
@@ -13,6 +14,7 @@ import { ToastContainerComponent } from './shared/components/toast-container/toa
   standalone: true,
   imports: [
     RouterOutlet,
+    AppFooterComponent,
     GlassCardComponent,
     ToastContainerComponent,
     ChatDrawerComponent,

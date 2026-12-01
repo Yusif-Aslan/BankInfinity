@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Auth/ResetPasswordCommandHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
@@ -25,7 +26,7 @@ public class ResetPasswordCommandHandlerTests
 
     private User ArrangeUserForToken(string token, bool valid)
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "old-hash");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "old-hash", TermsOfService.CurrentVersion, DateTime.UtcNow);
 
         _tokenService.TryReadUserId(token, out Arg.Any<Guid>())
             .Returns(x =>

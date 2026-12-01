@@ -80,7 +80,7 @@ export class ResetPasswordPage {
     } catch (error) {
       this.errorMessage.set(
         error instanceof ApiError
-          ? resolveErrorMessage(error.code, error.message).body
+          ? resolveErrorMessage(error.code, error.message, error.retryAfterSeconds).body
           : 'Something went wrong. Please try again.',
       );
     } finally {

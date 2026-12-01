@@ -2,6 +2,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Domain.Entities;
 using BankInfinity.Domain.ValueObjects;
@@ -50,7 +51,7 @@ public class AuthEndpointTests(IntegrationTestFixture fixture)
             var dbContext = scope.ServiceProvider.GetRequiredService<BankInfinityDbContext>();
             var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
-            var user = User.Register("Reuse Test", EmailAddress.Create(email), passwordHasher.Hash(password));
+            var user = User.Register("Reuse Test", EmailAddress.Create(email), passwordHasher.Hash(password), TermsOfService.CurrentVersion, DateTime.UtcNow);
             user.VerifyEmail();
             user.ApproveKyc();
 

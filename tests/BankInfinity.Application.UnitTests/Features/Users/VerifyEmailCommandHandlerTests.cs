@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Users/VerifyEmailCommandHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
@@ -19,7 +20,7 @@ public class VerifyEmailCommandHandlerTests
     [Fact]
     public async Task Handle_ValidToken_TransitionsUserToPendingKyc()
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
 
         _verificationTokenService.TryValidateToken("valid-token", out Arg.Any<Guid>())
             .Returns(x =>
@@ -70,7 +71,7 @@ public class VerifyEmailCommandHandlerTests
     [Fact]
     public async Task Handle_AlreadyVerifiedUser_ReturnsDomainMappedError()
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
         user.VerifyEmail(); // already past PendingEmailVerification
 
         _verificationTokenService.TryValidateToken("valid-token", out Arg.Any<Guid>())

@@ -14,6 +14,7 @@ interface RegisterForm {
   fullName: FormControl<string>;
   email: FormControl<string>;
   password: FormControl<string>;
+  acceptTerms: FormControl<boolean>;
 }
 
 @Component({
@@ -38,6 +39,10 @@ export class RegisterPage {
     password: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, passwordStrengthValidator],
+    }),
+    acceptTerms: new FormControl(false, {
+      nonNullable: true,
+      validators: [Validators.requiredTrue],
     }),
   });
 
@@ -64,8 +69,10 @@ export class RegisterPage {
     this.errorMessage.set(null);
 
     try {
-      const { fullName, email, password } = this.form.getRawValue();
-      const result = await firstValueFrom(this.userService.register({ fullName, email, password }));
+      const { fullName, email, password, acceptTerms } = this.form.getRawValue();
+      const result = await firstValueFrom(
+        this.userService.register({ fullName, email, password, acceptTerms }),
+      );
       this.registeredEmail.set(result.email);
     } catch (error) {
       this.errorMessage.set(this.describeError(error));
@@ -76,7 +83,7 @@ export class RegisterPage {
 
   private describeError(error: unknown): string {
     if (error instanceof ApiError) {
-      return resolveErrorMessage(error.code, error.message).body;
+      return resolveErrorMessage(error.code, error.message, error.retryAfterSeconds).body;
     }
     return 'Something went wrong. Please try again.';
   }

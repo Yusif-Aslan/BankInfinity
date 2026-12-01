@@ -1,0 +1,107 @@
+<div class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
+  <div
+    role="note"
+    class="flex items-start gap-3 rounded-[var(--radius-card)] border border-[var(--warning)]/40 bg-[var(--warning)]/10 p-4 text-sm text-[var(--text-primary)]"
+  >
+    <svg lucideTriangleAlert class="mt-0.5 h-5 w-5 shrink-0 text-[var(--warning)]"></svg>
+    <p>
+      <span class="font-semibold">BankInfinity is a demo application.</span>
+      It does not hold real money or provide financial services. Do not enter real personal data —
+      use made-up names and an email address you are comfortable sharing with a demo.
+    </p>
+  </div>
+
+  <app-glass-card padding="lg" class="space-y-6 text-sm leading-relaxed text-[var(--text-secondary)]">
+    <header>
+      <h1 class="text-2xl font-semibold text-[var(--text-primary)]">Privacy Policy</h1>
+      <p class="mt-1 text-xs text-[var(--text-muted)]">Version 2026-12-01 · effective 1 December 2026</p>
+    </header>
+
+    <section class="space-y-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">1. Who is responsible</h2>
+      <p>
+        BankInfinity is operated as a personal demo project. For any question about your data, contact
+        <a [href]="'mailto:' + contactEmail" class="font-medium text-[var(--accent-cyber-blue)] hover:underline">{{
+          contactEmail
+        }}</a>.
+      </p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">2. Data we collect</h2>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>Your name and email address, and a hash of your password (never the password itself).</li>
+        <li>The version and time at which you accepted the Terms of Service and this policy.</li>
+        <li>The IP address of each sign-in, stored with the refresh token issued for that session.</li>
+        <li>Failed sign-in counts and temporary lockouts, used to protect your account.</li>
+        <li>Your demo accounts, balances and transaction history.</li>
+        <li>
+          Messages you send to the chat assistant. They are forwarded to Groq to generate an answer and
+          are not stored by BankInfinity.
+        </li>
+      </ul>
+      <p>Only strictly necessary cookies are used: session, refresh and CSRF-protection cookies.</p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">3. Why we use it and on what legal basis</h2>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>
+          Providing the service you signed up for — your account, sign-in, demo banking features, emails
+          to verify your address or reset your password, and chat assistant answers. Legal basis:
+          performance of a contract (GDPR art. 6(1)(b)).
+        </li>
+        <li>
+          Keeping the service secure — security logs, sign-in IP addresses, rate limiting and account
+          lockout after repeated failed sign-ins. Legal basis: our legitimate interest in protecting
+          accounts and the service (GDPR art. 6(1)(f)).
+        </li>
+      </ul>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">4. Processors</h2>
+      <p>Your data is processed on our behalf by:</p>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>Render — hosting of the BankInfinity API.</li>
+        <li>Vercel — hosting of the web application; requests to the API pass through it.</li>
+        <li>Our email (SMTP) delivery provider — sending verification and password-reset emails.</li>
+        <li>Groq — chat assistant messages are sent to Groq to generate answers.</li>
+      </ul>
+      <p>Some of these providers may process data outside your country, under their own safeguards.</p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">5. How long we keep it</h2>
+      <ul class="list-disc space-y-1 pl-5">
+        <li>Refresh tokens and the IP address stored with them: until the token expires.</li>
+        <li>Account data, demo accounts and transactions: for as long as your account exists.</li>
+        <li>Chat assistant messages: not stored by BankInfinity.</li>
+      </ul>
+      <p>As a demo, all data may be deleted earlier, without notice.</p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">6. Your rights</h2>
+      <p>
+        You have the right to access your data, to have it corrected or erased, to restrict or object to
+        its processing, and to receive it in a portable format. To exercise any of these rights, email
+        <a [href]="'mailto:' + contactEmail" class="font-medium text-[var(--accent-cyber-blue)] hover:underline">{{
+          contactEmail
+        }}</a>. You may also lodge a complaint with your data protection supervisory authority.
+      </p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">7. Changes</h2>
+      <p>
+        If this policy changes, the version and effective date above are updated. See also the
+        <a routerLink="/terms" class="font-medium text-[var(--accent-cyber-blue)] hover:underline">Terms of Service</a>.
+      </p>
+    </section>
+
+    <a routerLink="/" class="inline-block text-sm font-medium text-[var(--accent-cyber-blue)] hover:underline">
+      Back to BankInfinity
+    </a>
+  </app-glass-card>
+</div>

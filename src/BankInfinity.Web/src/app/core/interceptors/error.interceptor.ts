@@ -19,7 +19,24 @@ const DEFAULT_CODE_BY_STATUS: Record<number, string> = {
 
 // Pages reachable while signed out (including links opened from emails) — a 401 here must not
 // bounce the user to /login mid-flow.
-const PUBLIC_AUTH_ROUTES = ['/login', '/register', '/verify-email', '/forgot-password', '/reset-password'];
+const PUBLIC_AUTH_ROUTES = [
+  '/login',
+  '/register',
+  '/verify-email',
+  '/forgot-password',
+  '/reset-password',
+  '/terms',
+  '/privacy',
+];
+
+// Retry-After is sent as whole seconds by the API's rate limiter.
+function parseRetryAfterSeconds(error: HttpErrorResponse): number | undefined {
+  if (error.status !== 429) {
+    return undefined;
+  }
+  const seconds = Number.parseInt(error.headers.get('Retry-After') ?? '', 10);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -83,10 +100,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         );
       }
 
-      const message = resolveErrorMessage(code, detail);
+      const retryAfterSeconds = parseRetryAfterSeconds(error);
+      const message = resolveErrorMessage(code, detail, retryAfterSeconds);
       toastService.danger(message.headline, message.body);
       return throwError(
-        () => new ApiError({ status: error.status, title: code, detail, errors: problem.errors }),
+        () =>
+          new ApiError(
+            { status: error.status, title: code, detail, errors: problem.errors },
+            false,
+            retryAfterSeconds,
+          ),
       );
     }),
   );

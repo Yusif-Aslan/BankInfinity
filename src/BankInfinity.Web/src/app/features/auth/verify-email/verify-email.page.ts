@@ -59,7 +59,7 @@ export class VerifyEmailPage {
 
   private describeError(error: unknown): string {
     if (error instanceof ApiError) {
-      return resolveErrorMessage(error.code, error.message).body;
+      return resolveErrorMessage(error.code, error.message, error.retryAfterSeconds).body;
     }
     return 'Something went wrong. Please try again.';
   }

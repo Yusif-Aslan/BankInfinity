@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Users/GetUsersQueryHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
@@ -19,7 +20,7 @@ public class GetUsersQueryHandlerTests
     [Fact]
     public async Task Handle_AdminCaller_ReturnsPagedUsers()
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
         _currentUser.IsInRole(UserRole.Admin).Returns(true);
         _userRepository.GetPagedAsync(Arg.Any<PaginationRequest>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new PagedResult<User>([user], 1, 20, 1));

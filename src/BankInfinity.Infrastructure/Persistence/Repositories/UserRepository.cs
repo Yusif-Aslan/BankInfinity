@@ -27,6 +27,21 @@ public sealed class UserRepository(BankInfinityDbContext dbContext) : IUserRepos
             .ConfigureAwait(false);
     }
 
+    public async Task<User?> GetByEmailForUpdateAsync(string email, CancellationToken cancellationToken = default)
+    {
+        var normalized = email.Trim().ToLowerInvariant();
+
+        // Lock first via raw SQL, then load through EF on the same transaction — the same split
+        // AccountRepository.GetForUpdateOrderedAsync uses, since EF Core has no locking clause.
+        await dbContext.Database
+            .ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM "Users" WHERE "Email" = {normalized} FOR UPDATE""", cancellationToken)
+            .ConfigureAwait(false);
+
+        return await dbContext.Users
+            .FirstOrDefaultAsync(u => u.Email.Value == normalized, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalized = email.Trim().ToLowerInvariant();
