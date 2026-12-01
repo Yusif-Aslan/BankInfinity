@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Auth/RefreshTokenCommandHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Interfaces.System;
@@ -30,7 +31,7 @@ public class RefreshTokenCommandHandlerTests
 
     private static User CreateActiveUser()
     {
-        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var user = User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
         user.VerifyEmail();
         user.ApproveKyc();
         return user;

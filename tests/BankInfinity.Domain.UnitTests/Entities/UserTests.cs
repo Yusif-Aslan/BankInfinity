@@ -9,8 +9,12 @@ namespace BankInfinity.Domain.UnitTests.Entities;
 
 public class UserTests
 {
+    private const string TermsVersion = "2026-12-01";
+
+    private static readonly DateTime Now = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+
     private static User CreateUser() =>
-        User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsVersion, Now);
 
     [Fact]
     public void Register_CreatesPendingEmailVerificationCustomer()
@@ -24,9 +28,88 @@ public class UserTests
     [Fact]
     public void Register_WithEmptyFullName_ThrowsDomainValidationException()
     {
-        var act = () => User.Register("   ", EmailAddress.Create("ada@example.com"), "hashed-password");
+        var act = () => User.Register("   ", EmailAddress.Create("ada@example.com"), "hashed-password", TermsVersion, Now);
 
         act.Should().Throw<DomainValidationException>();
+    }
+
+    [Fact]
+    public void Register_RecordsAcceptedTermsVersionAndTime()
+    {
+        var user = CreateUser();
+
+        user.TermsVersion.Should().Be(TermsVersion);
+        user.TermsAcceptedAtUtc.Should().Be(Now);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Register_WithoutTermsVersion_ThrowsDomainValidationException(string termsVersion)
+    {
+        var act = () => User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", termsVersion, Now);
+
+        act.Should().Throw<DomainValidationException>();
+    }
+
+    [Fact]
+    public void Register_WithoutTermsAcceptanceTime_ThrowsDomainValidationException()
+    {
+        var act = () => User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsVersion, default);
+
+        act.Should().Throw<DomainValidationException>();
+    }
+
+    [Fact]
+    public void RegisterFailedLogin_BelowThreshold_CountsWithoutLockingOut()
+    {
+        var user = CreateUser();
+
+        for (var attempt = 1; attempt < User.MaxFailedLoginAttempts; attempt++)
+            user.RegisterFailedLogin(Now);
+
+        user.FailedLoginAttempts.Should().Be(User.MaxFailedLoginAttempts - 1);
+        user.LockoutEndUtc.Should().BeNull();
+        user.IsLockedOut(Now).Should().BeFalse();
+    }
+
+    [Fact]
+    public void RegisterFailedLogin_AtThreshold_LocksOutForLockoutDurationAndResetsCounter()
+    {
+        var user = CreateUser();
+
+        for (var attempt = 0; attempt < User.MaxFailedLoginAttempts; attempt++)
+            user.RegisterFailedLogin(Now);
+
+        user.LockoutEndUtc.Should().Be(Now + User.LockoutDuration);
+        user.FailedLoginAttempts.Should().Be(0);
+    }
+
+    [Fact]
+    public void IsLockedOut_IsTrueUntilLockoutEndsAndFalseFromThen()
+    {
+        var user = CreateUser();
+
+        for (var attempt = 0; attempt < User.MaxFailedLoginAttempts; attempt++)
+            user.RegisterFailedLogin(Now);
+
+        user.IsLockedOut(Now + User.LockoutDuration - TimeSpan.FromSeconds(1)).Should().BeTrue();
+        user.IsLockedOut(Now + User.LockoutDuration).Should().BeFalse();
+    }
+
+    [Fact]
+    public void RegisterSuccessfulLogin_ResetsCounterAndLockout()
+    {
+        var user = CreateUser();
+
+        for (var attempt = 0; attempt < User.MaxFailedLoginAttempts + 2; attempt++)
+            user.RegisterFailedLogin(Now);
+
+        user.RegisterSuccessfulLogin();
+
+        user.FailedLoginAttempts.Should().Be(0);
+        user.LockoutEndUtc.Should().BeNull();
+        user.IsLockedOut(Now).Should().BeFalse();
     }
 
     [Fact]

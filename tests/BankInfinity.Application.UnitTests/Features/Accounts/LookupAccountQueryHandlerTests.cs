@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Accounts/LookupAccountQueryHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
 using BankInfinity.Application.Features.Accounts.Queries.LookupAccount;
@@ -17,7 +18,7 @@ public class LookupAccountQueryHandlerTests
 
     private (Account Account, User Holder) ArrangeAccount()
     {
-        var holder = User.Register("Yusif-Aslan Mammadov", EmailAddress.Create("holder@example.com"), "hash");
+        var holder = User.Register("Yusif-Aslan Mammadov", EmailAddress.Create("holder@example.com"), "hash", TermsOfService.CurrentVersion, DateTime.UtcNow);
         var account = Account.Open(holder.Id, AccountType.Checking, Currency.Eur);
         _accountRepository.GetByAccountNumberAsync(account.AccountNumber.Value, Arg.Any<CancellationToken>()).Returns(account);
         _userRepository.GetByIdAsync(holder.Id, Arg.Any<CancellationToken>()).Returns(holder);

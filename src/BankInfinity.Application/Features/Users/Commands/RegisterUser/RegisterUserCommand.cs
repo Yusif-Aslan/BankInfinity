@@ -9,5 +9,5 @@ namespace BankInfinity.Application.Features.Users.Commands.RegisterUser;
 /// it can publish <c>UserRegisteredEvent</c> strictly after commit (same reasoning as
 /// <c>TransferFundsCommandHandler</c>).
 /// </summary>
-public sealed record RegisterUserCommand(string FullName, string Email, string Password)
+public sealed record RegisterUserCommand(string FullName, string Email, string Password, bool AcceptTerms)
     : ICommand<RegisterUserResultDto>;

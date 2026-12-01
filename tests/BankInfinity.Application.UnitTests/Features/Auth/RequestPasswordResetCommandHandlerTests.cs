@@ -1,4 +1,5 @@
 // tests/BankInfinity.Application.UnitTests/Features/Auth/RequestPasswordResetCommandHandlerTests.cs
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Exceptions;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Messaging;
@@ -32,7 +33,7 @@ public class RequestPasswordResetCommandHandlerTests
         new(_userRepository, _tokenService, _eventPublisher, _dateTimeProvider, _correlationIdAccessor, _logger);
 
     private static User CreateUser() =>
-        User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password");
+        User.Register("Ada Lovelace", EmailAddress.Create("ada@example.com"), "hashed-password", TermsOfService.CurrentVersion, DateTime.UtcNow);
 
     [Fact]
     public async Task Handle_KnownEmail_PublishesEventWithTokenBoundToCurrentHash()

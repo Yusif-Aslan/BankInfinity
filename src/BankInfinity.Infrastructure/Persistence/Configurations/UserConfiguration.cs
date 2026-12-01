@@ -40,6 +40,13 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(u => u.Status).HasConversion<string>().HasMaxLength(30).IsRequired();
 
+        builder.Property(u => u.FailedLoginAttempts).IsRequired();
+        builder.Property(u => u.LockoutEndUtc);
+
+        // Nullable: users registered before consent was recorded have neither value.
+        builder.Property(u => u.TermsVersion).HasMaxLength(32);
+        builder.Property(u => u.TermsAcceptedAtUtc);
+
         builder.Property(u => u.CreatedAtUtc).IsRequired();
         builder.Property(u => u.UpdatedAtUtc).IsRequired();
 

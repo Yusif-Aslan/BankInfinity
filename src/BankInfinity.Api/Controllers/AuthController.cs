@@ -2,6 +2,7 @@
 using BankInfinity.Api.Authentication;
 using BankInfinity.Api.Contracts.Auth;
 using BankInfinity.Api.Extensions;
+using BankInfinity.Api.RateLimiting;
 using BankInfinity.Application.Features.Auth.Commands.Login;
 using BankInfinity.Application.Features.Auth.Commands.Logout;
 using BankInfinity.Application.Features.Auth.Commands.RefreshToken;
@@ -12,6 +13,7 @@ using MediatR;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BankInfinity.Api.Controllers;
 
@@ -32,6 +34,7 @@ public sealed class AuthController(ISender sender, IAntiforgery antiforgery) : C
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
@@ -71,6 +74,7 @@ public sealed class AuthController(ISender sender, IAntiforgery antiforgery) : C
 
     /// <summary>Always 204, registered email or not — the response must not reveal which emails exist.</summary>
     [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimitPolicies.PasswordReset)]
     [AllowAnonymous]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
     {
@@ -79,6 +83,7 @@ public sealed class AuthController(ISender sender, IAntiforgery antiforgery) : C
     }
 
     [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimitPolicies.PasswordReset)]
     [AllowAnonymous]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
     {

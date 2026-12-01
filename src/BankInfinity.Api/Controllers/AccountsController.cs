@@ -1,6 +1,7 @@
 // src/BankInfinity.Api/Controllers/AccountsController.cs
 using BankInfinity.Api.Contracts.Accounts;
 using BankInfinity.Api.Extensions;
+using BankInfinity.Api.RateLimiting;
 using BankInfinity.Application.Features.Accounts.Commands.CloseAccount;
 using BankInfinity.Application.Features.Accounts.Commands.DepositFunds;
 using BankInfinity.Application.Features.Accounts.Queries.LookupAccount;
@@ -12,6 +13,7 @@ using BankInfinity.Application.Features.Accounts.Queries.GetMyAccounts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BankInfinity.Api.Controllers;
 
@@ -59,6 +61,7 @@ public sealed class AccountsController(ISender sender) : ControllerBase
 
     /// <summary>Resolves an account number (as typed by a user) to a payee preview.</summary>
     [HttpGet("lookup")]
+    [EnableRateLimiting(RateLimitPolicies.Lookup)]
     public async Task<IActionResult> Lookup([FromQuery] string? accountNumber, CancellationToken cancellationToken)
     {
         var result = await sender

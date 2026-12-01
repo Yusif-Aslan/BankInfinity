@@ -1,5 +1,6 @@
 // src/BankInfinity.Application/Features/Users/Commands/RegisterUser/RegisterUserCommandHandler.cs
 using BankInfinity.Application.Common.Abstractions;
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Exceptions;
 using BankInfinity.Application.Common.Extensions;
 using BankInfinity.Application.Common.Interfaces.Identity;
@@ -47,7 +48,7 @@ public sealed class RegisterUserCommandHandler(
         {
             var email = EmailAddress.Create(request.Email);
             var passwordHash = passwordHasher.Hash(request.Password);
-            user = User.Register(request.FullName, email, passwordHash);
+            user = User.Register(request.FullName, email, passwordHash, TermsOfService.CurrentVersion, dateTimeProvider.UtcNow);
         }
         catch (DomainException domainException)
         {

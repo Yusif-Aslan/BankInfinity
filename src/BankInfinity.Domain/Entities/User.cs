@@ -10,13 +10,19 @@ public sealed class User : AuditableEntity, IAggregateRoot
 {
     private User() { } // EF Core
 
-    private User(string fullName, EmailAddress email, string passwordHash)
+    public const int MaxFailedLoginAttempts = 5;
+
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
+    private User(string fullName, EmailAddress email, string passwordHash, string termsVersion, DateTime termsAcceptedAtUtc)
     {
         FullName = fullName;
         Email = email;
         PasswordHash = passwordHash;
         Role = UserRole.Customer;
         Status = UserStatus.PendingEmailVerification;
+        TermsVersion = termsVersion;
+        TermsAcceptedAtUtc = termsAcceptedAtUtc;
     }
 
     public string FullName { get; private set; } = string.Empty;
@@ -29,7 +35,21 @@ public sealed class User : AuditableEntity, IAggregateRoot
 
     public UserStatus Status { get; private set; }
 
-    public static User Register(string fullName, EmailAddress email, string passwordHash)
+    public int FailedLoginAttempts { get; private set; }
+
+    public DateTime? LockoutEndUtc { get; private set; }
+
+    /// <summary>Null only for users registered before consent was recorded.</summary>
+    public string? TermsVersion { get; private set; }
+
+    public DateTime? TermsAcceptedAtUtc { get; private set; }
+
+    public static User Register(
+        string fullName,
+        EmailAddress email,
+        string passwordHash,
+        string termsVersion,
+        DateTime termsAcceptedAtUtc)
     {
         if (string.IsNullOrWhiteSpace(fullName))
             throw new DomainValidationException("Full name is required.");
@@ -37,7 +57,42 @@ public sealed class User : AuditableEntity, IAggregateRoot
         if (string.IsNullOrWhiteSpace(passwordHash))
             throw new DomainValidationException("A password hash is required.");
 
-        return new User(fullName.Trim(), email, passwordHash);
+        if (string.IsNullOrWhiteSpace(termsVersion))
+            throw new DomainValidationException("The accepted terms version is required.");
+
+        if (termsAcceptedAtUtc == default)
+            throw new DomainValidationException("The terms acceptance time is required.");
+
+        return new User(fullName.Trim(), email, passwordHash, termsVersion.Trim(), termsAcceptedAtUtc);
+    }
+
+    public bool IsLockedOut(DateTime now) => LockoutEndUtc is { } lockoutEnd && now < lockoutEnd;
+
+    /// <summary>
+    /// The counter restarts when a lockout begins, so once it expires the account gets the full
+    /// number of attempts again instead of being locked by the next single mistake.
+    /// </summary>
+    public void RegisterFailedLogin(DateTime now)
+    {
+        FailedLoginAttempts++;
+
+        if (FailedLoginAttempts >= MaxFailedLoginAttempts)
+        {
+            LockoutEndUtc = now.Add(LockoutDuration);
+            FailedLoginAttempts = 0;
+        }
+
+        MarkUpdated();
+    }
+
+    public void RegisterSuccessfulLogin()
+    {
+        if (FailedLoginAttempts == 0 && LockoutEndUtc is null)
+            return;
+
+        FailedLoginAttempts = 0;
+        LockoutEndUtc = null;
+        MarkUpdated();
     }
 
     public void VerifyEmail()

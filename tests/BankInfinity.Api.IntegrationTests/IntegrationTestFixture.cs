@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Domain.Entities;
 using BankInfinity.Domain.ValueObjects;
@@ -39,6 +40,19 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
         .WithUsername(RabbitMqUser)
         .WithPassword(RabbitMqPassword)
         .Build();
+
+    private static readonly string[] HighRateLimits =
+    [
+        "LoginPermitLimit",
+        "RegisterPermitLimit",
+        "ForgotPasswordPermitLimit",
+        "ResetPasswordPermitLimit",
+        "EmailVerificationPermitLimit",
+        "LookupPermitLimit",
+        "AssistantPermitLimit",
+        "GlobalTokenLimit",
+        "GlobalTokensPerPeriod"
+    ];
 
     public HttpClient ApiClient { get; private set; } = null!;
 
@@ -86,6 +100,12 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
         SetEnvironmentVariable("Groq__ApiKey", "integration-test-key");
         SetEnvironmentVariable("Email__SmtpHost", "smtp.integration-test.local");
         SetEnvironmentVariable("Frontend__BaseUrl", "http://localhost:4200");
+
+        // Every test shares one host and, without forwarded headers, one client address — real
+        // limits would throttle unrelated tests. RateLimitingTests lower a limit on their own host.
+        foreach (var limit in HighRateLimits)
+            SetEnvironmentVariable($"RateLimiting__{limit}", "100000");
+
         // A dedicated environment — never "Development" — guarantees appsettings.Development.json
         // (which points at a real local Postgres for day-to-day dev work, with its own hard-coded
         // credentials) is never merged in.
@@ -130,7 +150,7 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
             var dbContext = scope.ServiceProvider.GetRequiredService<BankInfinityDbContext>();
             var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
-            var user = User.Register("Integration Test User", EmailAddress.Create(email), passwordHasher.Hash(password));
+            var user = User.Register("Integration Test User", EmailAddress.Create(email), passwordHasher.Hash(password), TermsOfService.CurrentVersion, DateTime.UtcNow);
             user.VerifyEmail();
             user.ApproveKyc();
 
