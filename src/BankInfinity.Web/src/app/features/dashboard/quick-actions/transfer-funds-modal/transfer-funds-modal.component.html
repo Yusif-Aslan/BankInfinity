@@ -16,7 +16,7 @@
     <div>
       <app-account-number-lookup
         inputId="receiver"
-        label="To (account number)"
+        label="To (IBAN)"
         (resolved)="onReceiverResolved($event)"
       />
       @if (form.errors?.['sameAccount'] && receiver()) {
@@ -26,7 +26,7 @@
           This account uses a different currency than the one you're sending from.
         </p>
       } @else if (form.controls.receiverAccountId.invalid && form.controls.receiverAccountId.touched && !receiver()) {
-        <p class="mt-1.5 text-xs text-[var(--danger)]">Enter a recipient account number.</p>
+        <p class="mt-1.5 text-xs text-[var(--danger)]">Enter a recipient IBAN.</p>
       }
     </div>
 

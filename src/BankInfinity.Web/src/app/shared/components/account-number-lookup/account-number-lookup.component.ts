@@ -6,20 +6,16 @@ import { ApiError } from '../../../core/http/api-error';
 import { AccountLookupDto } from '../../../core/models/account.model';
 import { AccountService } from '../../../core/services/account.service';
 import { currencyCode } from '../../utils/format-currency';
+import { caretAfterFormatting, formatIban, isCompleteIban, isValidIban, normalizeIban } from '../../utils/iban';
 
-type LookupState = 'idle' | 'incomplete' | 'checking' | 'found' | 'notFound' | 'error';
+type LookupState = 'idle' | 'incomplete' | 'invalid' | 'checking' | 'found' | 'notFound' | 'error';
 
-const ACCOUNT_NUMBER_PATTERN = /^BI\d{9}$/;
 const LOOKUP_DEBOUNCE_MS = 300;
 
-/** Same normalisation as the backend: tolerate lower case, spaces and dashes when pasted. */
-export function normalizeAccountNumber(raw: string): string {
-  return raw.replace(/[^a-z0-9]/gi, '').toUpperCase();
-}
-
 /**
- * Account-number field with "confirmation of payee": as soon as a well-formed number is typed it
- * resolves it and shows the (masked) holder name, so nobody sends money to a typo.
+ * IBAN field with "confirmation of payee": formats in groups of four while typing, checks the
+ * mod 97 digits locally, then resolves the IBAN and shows the (masked) holder name, so nobody
+ * sends money to a typo.
  */
 @Component({
   selector: 'app-account-number-lookup',
@@ -35,10 +31,10 @@ export function normalizeAccountNumber(raw: string): string {
         inputmode="text"
         autocomplete="off"
         spellcheck="false"
-        placeholder="BI123456789"
-        maxlength="20"
+        placeholder="PL00 0000 0000 0000 0000 0000 0000"
+        maxlength="42"
         [value]="text()"
-        (input)="onInput($any($event.target).value)"
+        (input)="onInput($any($event.target))"
         (blur)="touched.set(true)"
         class="w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2.5 pr-9 font-mono text-sm uppercase tracking-wide text-[var(--text-primary)] outline-none placeholder:normal-case placeholder:text-[var(--text-muted)] focus:border-[var(--accent-cyber-blue)]"
       />
@@ -55,14 +51,17 @@ export function normalizeAccountNumber(raw: string): string {
         </p>
       }
       @case ('notFound') {
-        <p class="mt-1.5 text-xs text-[var(--danger)]">No active account with this number.</p>
+        <p class="mt-1.5 text-xs text-[var(--danger)]">No active BankInfinity account with this IBAN.</p>
       }
       @case ('error') {
         <p class="mt-1.5 text-xs text-[var(--danger)]">Couldn't check this account right now. Try again.</p>
       }
+      @case ('invalid') {
+        <p class="mt-1.5 text-xs text-[var(--danger)]">This IBAN's check digits don't match. Look for a typo.</p>
+      }
       @case ('incomplete') {
         @if (touched()) {
-          <p class="mt-1.5 text-xs text-[var(--danger)]">Account numbers look like BI followed by 9 digits.</p>
+          <p class="mt-1.5 text-xs text-[var(--danger)]">A Polish IBAN is PL followed by 26 digits.</p>
         }
       }
     }
@@ -71,8 +70,8 @@ export function normalizeAccountNumber(raw: string): string {
 export class AccountNumberLookupComponent {
   private readonly accountService = inject(AccountService);
 
-  readonly inputId = input('account-number');
-  readonly label = input('Account number');
+  readonly inputId = input('iban');
+  readonly label = input('IBAN');
   /** Emits the resolved account, or null whenever the field no longer points at one. */
   readonly resolved = output<AccountLookupDto | null>();
 
@@ -86,16 +85,18 @@ export class AccountNumberLookupComponent {
   constructor() {
     this.input$
       .pipe(
-        map(normalizeAccountNumber),
+        map(normalizeIban),
         distinctUntilChanged(),
         tap((value) => {
           // Any edit invalidates the previous match immediately — never submit against a stale one.
           this.setMatch(null);
-          this.state.set(value === '' ? 'idle' : ACCOUNT_NUMBER_PATTERN.test(value) ? 'checking' : 'incomplete');
+          this.state.set(
+            value === '' ? 'idle' : !isCompleteIban(value) ? 'incomplete' : isValidIban(value) ? 'checking' : 'invalid',
+          );
         }),
         debounceTime(LOOKUP_DEBOUNCE_MS),
         switchMap((value) => {
-          if (!ACCOUNT_NUMBER_PATTERN.test(value)) {
+          if (!isValidIban(value)) {
             return of(null);
           }
           return this.accountService.lookup(value).pipe(
@@ -120,9 +121,19 @@ export class AccountNumberLookupComponent {
       });
   }
 
-  protected onInput(value: string): void {
-    this.text.set(value);
-    this.input$.next(value);
+  protected onInput(field: HTMLInputElement): void {
+    const caret = field.selectionStart ?? field.value.length;
+    const charactersBeforeCaret = field.value.slice(0, caret).replace(/\s/g, '').length;
+    const formatted = formatIban(field.value);
+
+    // Written straight to the element so the caret can be put back behind the same character;
+    // the [value] binding then sees an unchanged value and leaves the caret alone.
+    field.value = formatted;
+    const position = caretAfterFormatting(formatted, charactersBeforeCaret);
+    field.setSelectionRange(position, position);
+
+    this.text.set(formatted);
+    this.input$.next(formatted);
   }
 
   protected readonly currencyLabel = currencyCode;

@@ -10,6 +10,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { AccountNumberLookupComponent } from '../../../shared/components/account-number-lookup/account-number-lookup.component';
 import { ModalComponent } from '../../../shared/components/modal/modal.component';
 import { currencyCode, formatCurrencyAmount } from '../../../shared/utils/format-currency';
+import { formatIban } from '../../../shared/utils/iban';
 
 interface DepositForm {
   amount: FormControl<number | null>;
@@ -78,7 +79,7 @@ export class DepositFundsModalComponent {
       );
       this.toastService.success(
         'Deposit complete',
-        `${formatCurrencyAmount(transaction.amount, transaction.currency)} credited to ${target.holderName} (${target.accountNumber}).`,
+        `${formatCurrencyAmount(transaction.amount, transaction.currency)} credited to ${target.holderName} (${formatIban(target.iban)}).`,
       );
       this.close();
     } catch (error) {

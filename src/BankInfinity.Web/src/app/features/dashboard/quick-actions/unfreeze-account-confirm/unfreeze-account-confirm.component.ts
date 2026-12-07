@@ -27,7 +27,7 @@ export class UnfreezeAccountConfirmComponent {
   protected readonly unfreezing = signal(false);
   protected readonly maskedNumber = computed(() => {
     const account = this.account();
-    return account ? maskAccountNumber(account.accountNumber) : '';
+    return account ? maskAccountNumber(account.iban) : '';
   });
 
   protected async confirmUnfreeze(): Promise<void> {
@@ -40,7 +40,7 @@ export class UnfreezeAccountConfirmComponent {
     try {
       await firstValueFrom(this.accountService.unfreeze(account.id));
       this.accountsStore.patchAccount(account.id, { status: AccountStatus.Active });
-      this.toastService.success('Account unfrozen', `${maskAccountNumber(account.accountNumber)} is active again.`);
+      this.toastService.success('Account unfrozen', `${maskAccountNumber(account.iban)} is active again.`);
       this.closed.emit();
     } catch {
       // error.interceptor already toasted the failure — keep the dialog open so the user can retry or cancel.

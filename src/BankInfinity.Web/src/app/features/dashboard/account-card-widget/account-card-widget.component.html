@@ -37,19 +37,18 @@
     }
   </div>
 
-  <div class="mt-6 flex items-center gap-2 text-sm text-white/70">
-    <span>{{ maskedNumber() }}</span>
+  <div class="mt-6 flex flex-wrap items-center gap-2 text-sm text-white/70">
+    <span class="font-mono tracking-wide">{{ formattedIban() }}</span>
     <button
       type="button"
       class="inline-flex items-center gap-1 rounded-full bg-black/25 px-2 py-0.5 text-xs text-white/80 transition-colors hover:bg-black/40 hover:text-white"
-      [attr.aria-label]="'Copy account number ' + account().accountNumber"
-      [title]="account().accountNumber"
-      (click)="copyNumber()"
+      [attr.aria-label]="'Copy IBAN ' + formattedIban()"
+      (click)="copyIban()"
     >
       @if (copied()) {
         <svg lucideCheck class="h-3 w-3"></svg> Copied
       } @else {
-        <svg lucideCopy class="h-3 w-3"></svg> Copy number
+        <svg lucideCopy class="h-3 w-3"></svg> Copy IBAN
       }
     </button>
   </div>

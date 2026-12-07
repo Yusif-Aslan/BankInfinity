@@ -21,6 +21,7 @@ import { TransferService } from '../../../../core/services/transfer.service';
 import { AccountsStore } from '../../../../core/state/accounts.store';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { formatCurrencyAmount } from '../../../../shared/utils/format-currency';
+import { formatIban } from '../../../../shared/utils/iban';
 
 interface TransferForm {
   senderAccountId: FormControl<string>;
@@ -118,7 +119,7 @@ export class TransferFundsModalComponent {
 
   protected formatOption(accountId: string): string {
     const account = this.senderOptions().find((candidate) => candidate.id === accountId);
-    return account ? `${account.accountNumber} — ${formatCurrencyAmount(account.balance, account.currency)}` : '';
+    return account ? `${formatIban(account.iban)} — ${formatCurrencyAmount(account.balance, account.currency)}` : '';
   }
 
   protected async submit(): Promise<void> {

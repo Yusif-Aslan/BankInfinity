@@ -7,7 +7,7 @@
       (change)="onAccountChange($event)"
     >
       @for (account of accountsStore.accounts(); track account.id) {
-        <option [value]="account.id">{{ account.accountNumber }}</option>
+        <option [value]="account.id">{{ formatIban(account.iban) }}</option>
       }
     </select>
   }

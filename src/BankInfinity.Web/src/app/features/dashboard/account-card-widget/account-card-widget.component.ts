@@ -5,7 +5,8 @@ import { AccountDto } from '../../../core/models/account.model';
 import { AccountStatus, AccountType } from '../../../core/models/enums';
 import { UiStore } from '../../../core/state/ui.store';
 import { BalanceVisibilityToggleComponent } from '../../../shared/components/balance-visibility-toggle/balance-visibility-toggle.component';
-import { formatCurrencyAmount, maskAccountNumber } from '../../../shared/utils/format-currency';
+import { formatCurrencyAmount } from '../../../shared/utils/format-currency';
+import { formatIban } from '../../../shared/utils/iban';
 import { FreezeAccountConfirmComponent } from '../quick-actions/freeze-account-confirm/freeze-account-confirm.component';
 import { UnfreezeAccountConfirmComponent } from '../quick-actions/unfreeze-account-confirm/unfreeze-account-confirm.component';
 
@@ -43,7 +44,7 @@ export class AccountCardWidgetComponent {
   protected readonly typeLabel = computed(() => TYPE_LABEL[this.account().type]);
   protected readonly statusLabel = computed(() => STATUS_LABEL[this.account().status] ?? null);
   protected readonly isSavings = computed(() => this.account().type === AccountType.Savings);
-  protected readonly maskedNumber = computed(() => maskAccountNumber(this.account().accountNumber));
+  protected readonly formattedIban = computed(() => formatIban(this.account().iban));
   protected readonly formattedBalance = computed(() =>
     formatCurrencyAmount(this.account().balance, this.account().currency),
   );
@@ -54,15 +55,14 @@ export class AccountCardWidgetComponent {
   protected readonly confirmUnfreezeOpen = signal(false);
   protected readonly copied = signal(false);
 
-  // The card masks the number; this is how a customer gets the full one to share for transfers.
-  protected async copyNumber(): Promise<void> {
-    const number = this.account().accountNumber;
+  // Copies the electronic format (no spaces), which every banking app accepts when pasted.
+  protected async copyIban(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(number);
+      await navigator.clipboard.writeText(this.account().iban);
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), 2000);
     } catch {
-      this.toastService.info('Your account number', number);
+      this.toastService.info('Your IBAN', this.formattedIban());
     }
   }
 }
