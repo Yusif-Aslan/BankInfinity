@@ -1,5 +1,6 @@
 // tests/BankInfinity.Application.UnitTests/Features/Users/RegisterUserCommandHandlerTests.cs
 using BankInfinity.Application.Common.Constants;
+using BankInfinity.Application.Common.Exceptions;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Messaging;
 using BankInfinity.Application.Common.Interfaces.Persistence;
@@ -9,7 +10,6 @@ using BankInfinity.Application.Common.Models;
 using BankInfinity.Application.Features.Users.Commands.RegisterUser;
 using BankInfinity.Application.UnitTests.TestSupport;
 using BankInfinity.Domain.Entities;
-using Microsoft.Extensions.Logging;
 
 namespace BankInfinity.Application.UnitTests.Features.Users;
 
@@ -19,10 +19,8 @@ public class RegisterUserCommandHandlerTests : IDisposable
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IEventPublisher _eventPublisher = Substitute.For<IEventPublisher>();
     private readonly IPasswordHasher _passwordHasher = Substitute.For<IPasswordHasher>();
-    private readonly IEmailVerificationTokenService _verificationTokenService = Substitute.For<IEmailVerificationTokenService>();
     private readonly IDateTimeProvider _dateTimeProvider = Substitute.For<IDateTimeProvider>();
     private readonly ICorrelationIdAccessor _correlationIdAccessor = Substitute.For<ICorrelationIdAccessor>();
-    private readonly ILogger<RegisterUserCommandHandler> _logger = Substitute.For<ILogger<RegisterUserCommandHandler>>();
     private readonly FakeTransactionScope _transactionScope = new();
 
     public RegisterUserCommandHandlerTests()
@@ -31,7 +29,6 @@ public class RegisterUserCommandHandlerTests : IDisposable
         _dateTimeProvider.UtcNow.Returns(DateTime.UtcNow);
         _correlationIdAccessor.CorrelationId.Returns("test-correlation-id");
         _passwordHasher.Hash(Arg.Any<string>()).Returns("hashed-password");
-        _verificationTokenService.GenerateToken(Arg.Any<Guid>(), Arg.Any<DateTime>()).Returns("verification-token");
     }
 
     public void Dispose()
@@ -41,8 +38,7 @@ public class RegisterUserCommandHandlerTests : IDisposable
     }
 
     private RegisterUserCommandHandler CreateHandler() => new(
-        _userRepository, _unitOfWork, _eventPublisher, _passwordHasher, _verificationTokenService,
-        _dateTimeProvider, _correlationIdAccessor, _logger);
+        _userRepository, _unitOfWork, _eventPublisher, _passwordHasher, _dateTimeProvider, _correlationIdAccessor);
 
     [Fact]
     public async Task Handle_NewEmail_RegistersUserAndPublishesUserRegisteredEvent()
@@ -57,6 +53,40 @@ public class RegisterUserCommandHandlerTests : IDisposable
         await _userRepository.Received(1).AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
         _transactionScope.Committed.Should().BeTrue();
         await _eventPublisher.Received(1).PublishAsync(Arg.Any<UserRegisteredEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_NewEmail_WritesEventBeforeSavingSoItSharesTheRegistrationTransaction()
+    {
+        var now = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+        _dateTimeProvider.UtcNow.Returns(now);
+        _userRepository.EmailExistsAsync("ada@example.com", Arg.Any<CancellationToken>()).Returns(false);
+
+        var command = new RegisterUserCommand("Ada Lovelace", "ada@example.com", "SuperSecret123!", AcceptTerms: true);
+        await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+        Received.InOrder(() =>
+        {
+            _eventPublisher.PublishAsync(
+                Arg.Is<UserRegisteredEvent>(e => e.Email == "ada@example.com" && e.ExpiresAtUtc == now.AddHours(24)),
+                Arg.Any<CancellationToken>());
+            _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task Handle_SaveChangesFails_DoesNotCommitSoTheOutboxRowIsDiscarded()
+    {
+        _userRepository.EmailExistsAsync("ada@example.com", Arg.Any<CancellationToken>()).Returns(false);
+        _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .Returns<Task<int>>(_ => throw new UniqueConstraintViolationException("IX_Users_Email", new InvalidOperationException()));
+
+        var command = new RegisterUserCommand("Ada Lovelace", "ada@example.com", "SuperSecret123!", AcceptTerms: true);
+        var act = () => CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<UniqueConstraintViolationException>();
+        await _eventPublisher.Received(1).PublishAsync(Arg.Any<UserRegisteredEvent>(), Arg.Any<CancellationToken>());
+        _transactionScope.Committed.Should().BeFalse();
     }
 
     [Fact]
@@ -98,5 +128,6 @@ public class RegisterUserCommandHandlerTests : IDisposable
         result.IsFailure.Should().BeTrue();
         result.Error!.Type.Should().Be(ErrorType.Validation);
         _transactionScope.RolledBack.Should().BeTrue();
+        await _eventPublisher.DidNotReceiveWithAnyArgs().PublishAsync<UserRegisteredEvent>(default!, TestContext.Current.CancellationToken);
     }
 }

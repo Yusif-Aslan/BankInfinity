@@ -42,6 +42,15 @@ public static class SchedulingServiceCollectionExtensions
                 .ForJob(cleanupJobKey)
                 .WithIdentity($"{nameof(IdempotencyKeyCleanupJob)}-trigger")
                 .WithCronSchedule("0 0 3 * * ?", cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+
+            var outboxCleanupJobKey = new JobKey(nameof(OutboxCleanupJob));
+
+            q.AddJob<OutboxCleanupJob>(opts => opts.WithIdentity(outboxCleanupJobKey));
+
+            q.AddTrigger(opts => opts
+                .ForJob(outboxCleanupJobKey)
+                .WithIdentity($"{nameof(OutboxCleanupJob)}-trigger")
+                .WithCronSchedule("0 30 3 * * ?", cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
 
         services.AddQuartzHostedService(opts => opts.WaitForJobsToComplete = true);

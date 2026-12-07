@@ -1,7 +1,6 @@
 // src/BankInfinity.Application/Features/Users/Commands/RegisterUser/RegisterUserCommandHandler.cs
 using BankInfinity.Application.Common.Abstractions;
 using BankInfinity.Application.Common.Constants;
-using BankInfinity.Application.Common.Exceptions;
 using BankInfinity.Application.Common.Extensions;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Messaging;
@@ -13,7 +12,6 @@ using BankInfinity.Application.Features.Users.Dtos;
 using BankInfinity.Domain.Entities;
 using BankInfinity.Domain.Exceptions;
 using BankInfinity.Domain.ValueObjects;
-using Microsoft.Extensions.Logging;
 
 namespace BankInfinity.Application.Features.Users.Commands.RegisterUser;
 
@@ -22,10 +20,8 @@ public sealed class RegisterUserCommandHandler(
     IUnitOfWork unitOfWork,
     IEventPublisher eventPublisher,
     IPasswordHasher passwordHasher,
-    IEmailVerificationTokenService verificationTokenService,
     IDateTimeProvider dateTimeProvider,
-    ICorrelationIdAccessor correlationIdAccessor,
-    ILogger<RegisterUserCommandHandler> logger)
+    ICorrelationIdAccessor correlationIdAccessor)
     : ICommandHandler<RegisterUserCommand, RegisterUserResultDto>
 {
     private static readonly TimeSpan VerificationTokenLifetime = TimeSpan.FromHours(24);
@@ -57,30 +53,18 @@ public sealed class RegisterUserCommandHandler(
         }
 
         await userRepository.AddAsync(user, cancellationToken).ConfigureAwait(false);
+
+        await eventPublisher.PublishAsync(new UserRegisteredEvent
+        {
+            CorrelationId = correlationIdAccessor.CorrelationId,
+            UserId = user.Id,
+            Email = user.Email.Value,
+            FullName = user.FullName,
+            ExpiresAtUtc = dateTimeProvider.UtcNow.Add(VerificationTokenLifetime)
+        }, cancellationToken).ConfigureAwait(false);
+
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-
-        var verificationToken = verificationTokenService.GenerateToken(
-            user.Id,
-            dateTimeProvider.UtcNow.Add(VerificationTokenLifetime));
-
-        try
-        {
-            await eventPublisher.PublishAsync(new UserRegisteredEvent
-            {
-                CorrelationId = correlationIdAccessor.CorrelationId,
-                UserId = user.Id,
-                Email = user.Email.Value,
-                FullName = user.FullName,
-                VerificationCode = verificationToken
-            }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (ExternalServiceException ex)
-        {
-            // The account is already durable — a broker outage degrades the verification
-            // email, it must not fail registration itself.
-            logger.LogError(ex, "User {UserId} registered but publishing UserRegisteredEvent failed", user.Id);
-        }
 
         return Result.Success(new RegisterUserResultDto(user.Id, user.Email.Value));
     }

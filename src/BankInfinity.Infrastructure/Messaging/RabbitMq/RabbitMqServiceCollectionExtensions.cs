@@ -1,5 +1,6 @@
 // src/BankInfinity.Infrastructure/Messaging/RabbitMq/RabbitMqServiceCollectionExtensions.cs
 using BankInfinity.Application.Common.Interfaces.Messaging;
+using BankInfinity.Infrastructure.Messaging.Outbox;
 using BankInfinity.Infrastructure.Messaging.RabbitMq.Consumers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,10 @@ public static class RabbitMqServiceCollectionExtensions
             .ValidateOnStart();
 
         services.AddSingleton<RabbitMqConnectionProvider>();
-        services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
+
+        // Scoped: writes into the request's DbContext, so events share the business transaction.
+        services.AddScoped<IEventPublisher, OutboxEventPublisher>();
+        services.AddHostedService<OutboxRelayService>();
 
         // All inbox-deduped: TransferCompletedEvent (email receipt), UserRegisteredEvent
         // (confirm-email link) and PasswordResetRequestedEvent (reset-password link).

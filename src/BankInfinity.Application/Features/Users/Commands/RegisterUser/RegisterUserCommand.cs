@@ -5,9 +5,8 @@ using BankInfinity.Application.Features.Users.Dtos;
 namespace BankInfinity.Application.Features.Users.Commands.RegisterUser;
 
 /// <summary>
-/// Deliberately not <see cref="ITransactionalCommand"/> — the handler owns its transaction so
-/// it can publish <c>UserRegisteredEvent</c> strictly after commit (same reasoning as
-/// <c>TransferFundsCommandHandler</c>).
+/// The handler owns its transaction; <c>UserRegisteredEvent</c> is written to the outbox inside
+/// it, so the event exists if and only if the account does.
 /// </summary>
 public sealed record RegisterUserCommand(string FullName, string Email, string Password, bool AcceptTerms)
     : ICommand<RegisterUserResultDto>;

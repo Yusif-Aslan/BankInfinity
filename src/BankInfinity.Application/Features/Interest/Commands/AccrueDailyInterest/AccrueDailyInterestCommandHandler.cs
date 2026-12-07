@@ -1,7 +1,6 @@
 // src/BankInfinity.Application/Features/Interest/Commands/AccrueDailyInterest/AccrueDailyInterestCommandHandler.cs
 using System.Data;
 using BankInfinity.Application.Common.Abstractions;
-using BankInfinity.Application.Common.Exceptions;
 using BankInfinity.Application.Common.Interfaces.Messaging;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Interfaces.System;
@@ -89,11 +88,9 @@ public sealed class AccrueDailyInterestCommandHandler(
         DateTime utcNow,
         CancellationToken cancellationToken)
     {
-        List<InterestAppliedEvent> committedEvents;
-
         try
         {
-            committedEvents = await AccruePageInTransactionAsync(accountIds, utcNow, cancellationToken).ConfigureAwait(false);
+            return await AccruePageInTransactionAsync(accountIds, utcNow, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -107,15 +104,13 @@ public sealed class AccrueDailyInterestCommandHandler(
         }
         finally
         {
+            // Also discards the outbox rows of a rolled-back page, so a retry starts clean.
             unitOfWork.ClearTrackedChanges();
         }
-
-        await PublishAsync(committedEvents, cancellationToken).ConfigureAwait(false);
-
-        return committedEvents.Count;
     }
 
-    private async Task<List<InterestAppliedEvent>> AccruePageInTransactionAsync(
+    /// <summary>Returns the number of accounts credited.</summary>
+    private async Task<int> AccruePageInTransactionAsync(
         IReadOnlyList<Guid> accountIds,
         DateTime utcNow,
         CancellationToken cancellationToken)
@@ -134,7 +129,7 @@ public sealed class AccrueDailyInterestCommandHandler(
                 .GetForUpdateOrderedAsync(accountIds, cancellationToken)
                 .ConfigureAwait(false);
 
-            var events = new List<InterestAppliedEvent>();
+            var accountsCredited = 0;
 
             foreach (var account in lockedAccounts)
             {
@@ -150,7 +145,8 @@ public sealed class AccrueDailyInterestCommandHandler(
                 {
                     await transactionRepository.AddAsync(interestTransaction, cancellationToken).ConfigureAwait(false);
 
-                    events.Add(new InterestAppliedEvent
+                    // Outbox row in the page's transaction: it exists only if the credit commits.
+                    await eventPublisher.PublishAsync(new InterestAppliedEvent
                     {
                         CorrelationId = correlationIdAccessor.CorrelationId,
                         AccountId = account.Id,
@@ -158,7 +154,9 @@ public sealed class AccrueDailyInterestCommandHandler(
                         InterestAmount = interestTransaction.Amount.Amount,
                         NewBalance = account.Balance.Amount,
                         AccrualDateUtc = utcNow
-                    });
+                    }, cancellationToken).ConfigureAwait(false);
+
+                    accountsCredited++;
                 }
 
                 account.ClearDomainEvents();
@@ -167,7 +165,7 @@ public sealed class AccrueDailyInterestCommandHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
-            return events;
+            return accountsCredited;
         }
         catch
         {
@@ -180,22 +178,4 @@ public sealed class AccrueDailyInterestCommandHandler(
         account.Type == AccountType.Savings
         && account.Status == AccountStatus.Active
         && (account.LastInterestAccrualUtc is null || account.LastInterestAccrualUtc.Value.Date < utcNow.Date);
-
-    private async Task PublishAsync(List<InterestAppliedEvent> committedEvents, CancellationToken cancellationToken)
-    {
-        foreach (var integrationEvent in committedEvents)
-        {
-            try
-            {
-                await eventPublisher.PublishAsync(integrationEvent, cancellationToken).ConfigureAwait(false);
-            }
-            catch (ExternalServiceException ex)
-            {
-                logger.LogError(
-                    ex,
-                    "Interest accrual committed for account {AccountId} but publishing InterestAppliedEvent failed",
-                    integrationEvent.AccountId);
-            }
-        }
-    }
 }

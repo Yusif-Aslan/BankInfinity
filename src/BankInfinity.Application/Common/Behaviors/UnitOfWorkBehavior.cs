@@ -11,7 +11,7 @@ namespace BankInfinity.Application.Common.Behaviors;
 
 /// <summary>
 /// Wraps <see cref="ITransactionalCommand"/> handlers in a database transaction.
-/// Commands needing explicit lock ordering or publish-after-commit semantics opt out
+/// Commands needing explicit lock ordering or their own isolation level opt out
 /// and drive <see cref="IUnitOfWork"/> themselves — see <c>TransferFundsCommandHandler</c>.
 /// </summary>
 public sealed class UnitOfWorkBehavior<TRequest, TResponse>(

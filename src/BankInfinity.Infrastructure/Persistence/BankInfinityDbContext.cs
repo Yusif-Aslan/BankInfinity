@@ -1,5 +1,6 @@
 // src/BankInfinity.Infrastructure/Persistence/BankInfinityDbContext.cs
 using BankInfinity.Domain.Entities;
+using BankInfinity.Infrastructure.Messaging.Outbox;
 using BankInfinity.Infrastructure.Persistence.Conversions;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,8 @@ public sealed class BankInfinityDbContext(DbContextOptions<BankInfinityDbContext
     public DbSet<User> Users => Set<User>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -98,7 +98,7 @@ public class AccrueDailyInterestCommandHandlerTests
             .ToList();
 
     [Fact]
-    public async Task Handle_DueAccountWithPositiveInterest_CommitsPageThenPublishes()
+    public async Task Handle_DueAccountWithPositiveInterest_WritesEventInsideThePageTransactionThenCommits()
     {
         var account = FundedSavingsAccount();
         SetupDuePages([account]);
@@ -110,11 +110,15 @@ public class AccrueDailyInterestCommandHandlerTests
         account.Balance.Amount.Should().Be(1001m);
         await _transactionRepository.Received(1).AddAsync(Arg.Any<Transaction>(), Arg.Any<CancellationToken>());
         _accountRepository.Received(1).Update(account);
-        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         _transactionScopes.Should().ContainSingle().Which.Committed.Should().BeTrue();
-        await _eventPublisher.Received(1).PublishAsync(
-            Arg.Is<InterestAppliedEvent>(e => e.AccountId == account.Id && e.InterestAmount == 1m),
-            Arg.Any<CancellationToken>());
+
+        Received.InOrder(() =>
+        {
+            _eventPublisher.PublishAsync(
+                Arg.Is<InterestAppliedEvent>(e => e.AccountId == account.Id && e.InterestAmount == 1m),
+                Arg.Any<CancellationToken>());
+            _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
     }
 
     [Fact]
@@ -182,15 +186,16 @@ public class AccrueDailyInterestCommandHandlerTests
 
         _transactionScopes.Should().HaveCount(3);
         _transactionScopes[0].RolledBack.Should().BeTrue();
+        _transactionScopes[0].Committed.Should().BeFalse();
         _transactionScopes[1].Committed.Should().BeTrue();
         _transactionScopes[2].RolledBack.Should().BeTrue();
-        _unitOfWork.Received(3).ClearTrackedChanges();
+        _transactionScopes[2].Committed.Should().BeFalse();
 
+        // The first page's outbox rows were written inside transactions that rolled back, and the
+        // change tracker is cleared after every page, so none of them survives.
+        _unitOfWork.Received(3).ClearTrackedChanges();
         await _eventPublisher.Received(1).PublishAsync(
             Arg.Is<InterestAppliedEvent>(e => e.AccountId == secondPage[0].Id),
-            Arg.Any<CancellationToken>());
-        await _eventPublisher.DidNotReceive().PublishAsync(
-            Arg.Is<InterestAppliedEvent>(e => e.AccountId != secondPage[0].Id),
             Arg.Any<CancellationToken>());
 
         var failedRange = $"{firstPage[0].Id}..{firstPage[1].Id}";

@@ -201,7 +201,7 @@ public class TransferFundsCommandHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task Handle_PublishFailsAfterCommit_StillReturnsSuccess()
+    public async Task Handle_SuccessfulTransfer_WritesEventBeforeSavingSoItSharesTheTransferTransaction()
     {
         var callerId = Guid.NewGuid();
         var sender = CreateFundedAccount(callerId, 500m);
@@ -211,15 +211,56 @@ public class TransferFundsCommandHandlerTests : IDisposable
         _accountRepository
             .GetForUpdateOrderedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([sender, receiver]);
-        _eventPublisher.PublishAsync(Arg.Any<TransferCompletedEvent>(), Arg.Any<CancellationToken>())
-            .Returns<Task>(_ => throw new ExternalServiceException("RabbitMQ", "broker unreachable"));
 
         var command = new TransferFundsCommand(sender.Id, receiver.Id, 50m, "x", "key-1");
-        var result = await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+        await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
 
-        // The money already moved and committed — a broker outage degrades the receipt
-        // notification only, it must not fail the caller's request.
-        result.IsSuccess.Should().BeTrue();
-        _transactionScope.Committed.Should().BeTrue();
+        Received.InOrder(() =>
+        {
+            _eventPublisher.PublishAsync(
+                Arg.Is<TransferCompletedEvent>(e => e.SenderAccountId == sender.Id && e.Amount == 50m),
+                Arg.Any<CancellationToken>());
+            _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task Handle_ConcurrencyConflictOnSave_RollsBackTheTransactionHoldingTheOutboxRow()
+    {
+        var callerId = Guid.NewGuid();
+        var sender = CreateFundedAccount(callerId, 500m);
+        var receiver = CreateFundedAccount(Guid.NewGuid(), 100m);
+
+        _currentUser.UserId.Returns(callerId);
+        _accountRepository
+            .GetForUpdateOrderedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([sender, receiver]);
+        _unitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .Returns<Task<int>>(_ => throw new ConcurrencyConflictException("stale row version"));
+
+        var command = new TransferFundsCommand(sender.Id, receiver.Id, 50m, "x", "key-1");
+        await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+        await _eventPublisher.Received(1).PublishAsync(Arg.Any<TransferCompletedEvent>(), Arg.Any<CancellationToken>());
+        _transactionScope.RolledBack.Should().BeTrue();
+        _transactionScope.Committed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_InsufficientFunds_PublishesNothing()
+    {
+        var callerId = Guid.NewGuid();
+        var sender = CreateFundedAccount(callerId, 10m);
+        var receiver = CreateFundedAccount(Guid.NewGuid(), 100m);
+
+        _currentUser.UserId.Returns(callerId);
+        _accountRepository
+            .GetForUpdateOrderedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([sender, receiver]);
+
+        var command = new TransferFundsCommand(sender.Id, receiver.Id, 10_000m, "x", "key-1");
+        await CreateHandler().Handle(command, TestContext.Current.CancellationToken);
+
+        await _eventPublisher.DidNotReceiveWithAnyArgs().PublishAsync<TransferCompletedEvent>(default!, TestContext.Current.CancellationToken);
     }
 }

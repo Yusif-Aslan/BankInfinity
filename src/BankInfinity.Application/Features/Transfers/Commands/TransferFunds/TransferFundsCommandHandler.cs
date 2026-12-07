@@ -126,15 +126,8 @@ public sealed class TransferFundsCommandHandler(
             accountRepository.Update(sender);
             accountRepository.Update(receiver);
 
-            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-
-            var completedAtUtc = dateTimeProvider.UtcNow;
-
-            // Published strictly AFTER commit: a consumer must never observe an event for
-            // money that was subsequently rolled back. The trade-off is a small at-most-once
-            // window if the process dies here — acceptable for notifications, and the reason
-            // this handler owns its transaction rather than delegating to UnitOfWorkBehavior.
+            // Written to the outbox inside the transaction: the event commits or rolls back
+            // together with the money movement and is relayed to RabbitMQ only after commit.
             await PublishTransferCompletedAsync(
                     request,
                     transferGroupId,
@@ -144,6 +137,11 @@ public sealed class TransferFundsCommandHandler(
                     creditLeg,
                     cancellationToken)
                 .ConfigureAwait(false);
+
+            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+            var completedAtUtc = dateTimeProvider.UtcNow;
 
             logger.LogInformation(
                 "Transfer {TransferGroupId} of {Amount} completed from {SenderAccountId} to {ReceiverAccountId}",
@@ -182,7 +180,7 @@ public sealed class TransferFundsCommandHandler(
         }
     }
 
-    private async Task PublishTransferCompletedAsync(
+    private Task PublishTransferCompletedAsync(
         TransferFundsCommand request,
         Guid transferGroupId,
         Account sender,
@@ -209,18 +207,6 @@ public sealed class TransferFundsCommandHandler(
             ReceiverTransactionId = creditLeg.Id
         };
 
-        try
-        {
-            await eventPublisher.PublishAsync(integrationEvent, cancellationToken).ConfigureAwait(false);
-        }
-        catch (ExternalServiceException ex)
-        {
-            // The money has already moved and is durable. A broker outage must not fail
-            // the caller's request — the receipt notification is degraded, not the transfer.
-            logger.LogError(
-                ex,
-                "Transfer {TransferGroupId} committed but publishing TransferCompletedEvent failed",
-                transferGroupId);
-        }
+        return eventPublisher.PublishAsync(integrationEvent, cancellationToken);
     }
 }

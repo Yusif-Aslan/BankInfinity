@@ -7,7 +7,7 @@ namespace BankInfinity.Application.Features.Transfers.Commands.TransferFunds;
 /// <summary>
 /// Deliberately implements <see cref="IIdempotentCommand"/> but NOT
 /// <see cref="ITransactionalCommand"/>: the handler owns its transaction so it can
-/// control row-lock ordering and publish to RabbitMQ strictly after commit.
+/// control row-lock ordering and run under RepeatableRead.
 /// </summary>
 public sealed record TransferFundsCommand(
     Guid SenderAccountId,
