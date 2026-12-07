@@ -1,5 +1,8 @@
 version: 2
 
+# Only minor and patch updates are automated, grouped into one PR per ecosystem. Major versions
+# (.NET 11 packages, Angular 22, Quartz 4, MailKit 5, ...) are upgraded deliberately, together
+# with the framework or code changes they need.
 updates:
   - package-ecosystem: nuget
     directory: /
@@ -9,6 +12,8 @@ updates:
       nuget-minor-and-patch:
         update-types: [minor, patch]
     ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
       # Pinned in Directory.Packages.props: later releases are commercially licensed.
       - dependency-name: MediatR
       - dependency-name: FluentAssertions
@@ -22,13 +27,7 @@ updates:
       npm-minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # Angular majors move all @angular/* packages together and need a newer Node than the
-      # workspace currently targets; TypeScript majors must follow the Angular version.
-      - dependency-name: "@angular/*"
-        update-types: [version-update:semver-major]
-      - dependency-name: "@angular-devkit/*"
-        update-types: [version-update:semver-major]
-      - dependency-name: typescript
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
       # 0.x: every minor is breaking, and @angular/core pins zone.js to one minor as a peer.
       - dependency-name: zone.js
