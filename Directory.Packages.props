@@ -43,7 +43,7 @@
     <ItemGroup Label="Api">
         <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
         <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
-        <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+        <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
         <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
         <!-- Latest available for these community packages; they publish net8.0/netstandard2.0
              assets only (no net10.0-specific build yet) but load fine on a net10.0 host. -->
