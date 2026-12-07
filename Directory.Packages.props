@@ -29,7 +29,7 @@
         <!-- Microsoft.Extensions.Http.Polly is deprecated and targets the legacy Polly v7
              IAsyncPolicy API; it cannot drive Polly v8 ResiliencePipeline. Its Polly-v8-native
              successor is Microsoft.Extensions.Http.Resilience (AddResilienceHandler). -->
-        <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
+        <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
         <PackageVersion Include="BCrypt.Net-Next" Version="4.2.0" />
         <PackageVersion Include="MailKit" Version="4.18.2" />
         <!-- Transitive pin: MimeKit 4.17.0 pulls System.Security.Cryptography.Pkcs 10.0.0, which has
