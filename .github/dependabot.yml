@@ -30,6 +30,9 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # 0.x: every minor is breaking, and @angular/core pins zone.js to one minor as a peer.
+      - dependency-name: zone.js
+        update-types: [version-update:semver-minor, version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
