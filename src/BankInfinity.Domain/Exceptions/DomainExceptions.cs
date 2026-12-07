@@ -57,10 +57,10 @@ public sealed class InvalidEmailAddressException(string email)
     public string Email { get; } = email;
 }
 
-public sealed class InvalidAccountNumberException(string accountNumber)
-    : DomainException($"'{accountNumber}' is not a valid BankInfinity account number.")
+public sealed class InvalidIbanException(string iban)
+    : DomainException($"'{iban}' is not a valid Polish IBAN.")
 {
-    public string AccountNumber { get; } = accountNumber;
+    public string Iban { get; } = iban;
 }
 
 /// <summary>Catch-all for Domain invariant violations not covered by a more specific exception.</summary>

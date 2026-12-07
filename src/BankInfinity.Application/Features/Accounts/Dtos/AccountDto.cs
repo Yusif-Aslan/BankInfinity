@@ -6,7 +6,7 @@ namespace BankInfinity.Application.Features.Accounts.Dtos;
 
 public sealed record AccountDto(
     Guid Id,
-    string AccountNumber,
+    string Iban,
     AccountType Type,
     decimal Balance,
     Currency Currency,
@@ -17,7 +17,7 @@ public sealed record AccountDto(
     public static AccountDto FromEntity(Account account) =>
         new(
             account.Id,
-            account.AccountNumber.Value,
+            account.Iban.Value,
             account.Type,
             account.Balance.Amount,
             account.Balance.Currency,

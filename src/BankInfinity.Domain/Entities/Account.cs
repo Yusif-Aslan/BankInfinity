@@ -17,14 +17,14 @@ public sealed class Account : AuditableEntity, IAggregateRoot
 
     private Account(
         Guid userId,
-        AccountNumber accountNumber,
+        Iban iban,
         AccountType type,
         Currency currency,
         decimal overdraftLimit,
         decimal interestRate)
     {
         UserId = userId;
-        AccountNumber = accountNumber;
+        Iban = iban;
         Type = type;
         Balance = Money.Zero(currency);
         Status = AccountStatus.Active;
@@ -34,7 +34,7 @@ public sealed class Account : AuditableEntity, IAggregateRoot
 
     public Guid UserId { get; private set; }
 
-    public AccountNumber AccountNumber { get; private set; } = null!;
+    public Iban Iban { get; private set; } = null!;
 
     public AccountType Type { get; private set; }
 
@@ -53,7 +53,7 @@ public sealed class Account : AuditableEntity, IAggregateRoot
         var overdraftLimit = type == AccountType.Checking ? CheckingOverdraftLimit : SavingsOverdraftLimit;
         var appliedInterestRate = type == AccountType.Savings ? interestRate : 0m;
 
-        return new Account(userId, AccountNumber.Generate(), type, currency, overdraftLimit, appliedInterestRate);
+        return new Account(userId, Iban.Generate(), type, currency, overdraftLimit, appliedInterestRate);
     }
 
     public Transaction Debit(Money amount, string description, Guid? transferGroupId, TransactionType type)

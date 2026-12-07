@@ -20,34 +20,46 @@ public class LookupAccountQueryHandlerTests
     {
         var holder = User.Register("Yusif-Aslan Mammadov", EmailAddress.Create("holder@example.com"), "hash", TermsOfService.CurrentVersion, DateTime.UtcNow);
         var account = Account.Open(holder.Id, AccountType.Checking, Currency.Eur);
-        _accountRepository.GetByAccountNumberAsync(account.AccountNumber.Value, Arg.Any<CancellationToken>()).Returns(account);
+        _accountRepository.GetByIbanAsync(account.Iban.Value, Arg.Any<CancellationToken>()).Returns(account);
         _userRepository.GetByIdAsync(holder.Id, Arg.Any<CancellationToken>()).Returns(holder);
         return (account, holder);
     }
 
     [Fact]
-    public async Task Handle_ActiveAccount_ReturnsIdCurrencyAndMaskedName()
+    public async Task Handle_ActiveAccount_ReturnsIdIbanCurrencyAndMaskedName()
     {
         var (account, _) = ArrangeAccount();
 
-        var result = await CreateHandler().Handle(new LookupAccountQuery(account.AccountNumber.Value), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new LookupAccountQuery(account.Iban.Value), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         result.Value!.AccountId.Should().Be(account.Id);
+        result.Value.Iban.Should().Be(account.Iban.Value);
         result.Value.Currency.Should().Be(Currency.Eur);
         result.Value.HolderName.Should().Be("Yusif-Aslan M.");
     }
 
     [Fact]
-    public async Task Handle_AcceptsPastedFormatting()
+    public async Task Handle_PastedDisplayFormatInLowerCase_FindsAccount()
     {
         var (account, _) = ArrangeAccount();
-        var number = account.AccountNumber.Value;
-        var messy = $" {number[..2].ToLowerInvariant()} {number[2..6]}-{number[6..]} ";
+        var pasted = $" {account.Iban.ToDisplayString().ToLowerInvariant()} ";
 
-        var result = await CreateHandler().Handle(new LookupAccountQuery(messy), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new LookupAccountQuery(pasted), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
+        result.Value!.AccountId.Should().Be(account.Id);
+    }
+
+    [Fact]
+    public async Task Handle_DomesticNrbWithoutCountryCode_FindsAccount()
+    {
+        var (account, _) = ArrangeAccount();
+
+        var result = await CreateHandler().Handle(new LookupAccountQuery(account.Iban.Value[2..]), TestContext.Current.CancellationToken);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.AccountId.Should().Be(account.Id);
     }
 
     [Fact]
@@ -56,21 +68,22 @@ public class LookupAccountQueryHandlerTests
         var (account, _) = ArrangeAccount();
         account.Freeze();
 
-        var result = await CreateHandler().Handle(new LookupAccountQuery(account.AccountNumber.Value), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new LookupAccountQuery(account.Iban.Value), TestContext.Current.CancellationToken);
 
         result.Error!.Code.Should().Be(ErrorCodes.Account.NotFound);
     }
 
     [Theory]
     [InlineData("")]
-    [InlineData("BI123")]
-    [InlineData("BI000000001")] // well-formed but bad Luhn check digit
-    public async Task Handle_InvalidNumber_ReturnsNotFoundWithoutQuerying(string input)
+    [InlineData("PL61")]
+    [InlineData("PL62109010140000071219812874")] // well-formed but bad mod 97 check digits
+    [InlineData("PL61109010140000071219812874")] // valid IBAN of another bank: only internal transfers exist
+    public async Task Handle_InvalidOrForeignIban_ReturnsNotFoundWithoutQuerying(string input)
     {
         var result = await CreateHandler().Handle(new LookupAccountQuery(input), TestContext.Current.CancellationToken);
 
         result.Error!.Code.Should().Be(ErrorCodes.Account.NotFound);
-        await _accountRepository.DidNotReceiveWithAnyArgs().GetByAccountNumberAsync(default!, TestContext.Current.CancellationToken);
+        await _accountRepository.DidNotReceiveWithAnyArgs().GetByIbanAsync(default!, TestContext.Current.CancellationToken);
     }
 
     [Theory]

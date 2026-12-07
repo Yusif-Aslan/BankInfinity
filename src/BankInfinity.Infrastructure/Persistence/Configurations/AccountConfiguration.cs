@@ -14,14 +14,15 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 
         builder.Property(a => a.UserId).IsRequired();
 
-        builder.OwnsOne(a => a.AccountNumber, ownedBuilder =>
+        builder.OwnsOne(a => a.Iban, ownedBuilder =>
         {
-            ownedBuilder.Property(an => an.Value)
-                .HasColumnName("AccountNumber")
-                .HasMaxLength(11)
+            ownedBuilder.Property(i => i.Value)
+                .HasColumnName("Iban")
+                .HasMaxLength(28)
                 .IsRequired();
 
-            ownedBuilder.HasIndex(an => an.Value).IsUnique();
+            // The only guard against a CSPRNG collision on the 16 random digits.
+            ownedBuilder.HasIndex(i => i.Value).IsUnique();
         });
 
         builder.Property(a => a.Type).HasConversion<string>().HasMaxLength(20).IsRequired();
