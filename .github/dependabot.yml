@@ -1,0 +1,31 @@
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned in Directory.Packages.props: later releases are commercially licensed.
+      - dependency-name: MediatR
+      - dependency-name: FluentAssertions
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /src/BankInfinity.Web
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions-minor-and-patch:
+        update-types: [minor, patch]

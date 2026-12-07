@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_COVERAGE_NOLOGO: 1
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    env:
+      TEST_RESULTS: ${{ github.workspace }}/TestResults
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # No packages.lock.json in the repo, so setup-dotnet's built-in cache cannot key on it.
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore BankInfinity.sln
+
+      - name: Build
+        run: dotnet build BankInfinity.sln -c Release --no-restore
+
+      # Integration tests start Postgres and RabbitMQ through Testcontainers on the runner's Docker.
+      - name: Test
+        run: >-
+          dotnet test --solution BankInfinity.sln -c Release --no-build
+          --results-directory "$TEST_RESULTS"
+          --report-trx
+          --coverage --coverage-output-format cobertura
+
+      # Each test project writes its own report; a per-assembly figure needs the union of the
+      # lines covered by every test project, since several of them exercise the same assemblies.
+      - name: Merge coverage
+        if: ${{ !cancelled() }}
+        env:
+          # dotnet-coverage targets an older runtime than the SDK pinned in global.json.
+          DOTNET_ROLL_FORWARD: Major
+        run: |
+          dotnet tool install dotnet-coverage --tool-path "$RUNNER_TEMP/dotnet-tools"
+          "$RUNNER_TEMP/dotnet-tools/dotnet-coverage" merge \
+            --output "$TEST_RESULTS/coverage.cobertura.xml" --output-format cobertura \
+            "$TEST_RESULTS"/*.cobertura.xml
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          report="$TEST_RESULTS/coverage.cobertura.xml"
+          rate() { awk 'match($0, /line-rate="[^"]+"/) { printf "%.1f%%", substr($0, RSTART + 11, RLENGTH - 12) * 100 }'; }
+          {
+            echo "### Line coverage"
+            echo
+            echo "| Project | Line coverage |"
+            echo "| --- | ---: |"
+            grep -o '<package [^>]*>' "$report" | while read -r package; do
+              name=$(sed -E 's/.* name="([^"]+)".*/\1/' <<< "$package")
+              echo "| $name | $(rate <<< "$package") |"
+            done | sort
+            echo "| **Total** | **$(grep -o '<coverage [^>]*>' "$report" | rate)** |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: ${{ env.TEST_RESULTS }}/*.trx
+          if-no-files-found: warn
+
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: ${{ env.TEST_RESULTS }}/*.cobertura.xml
+          if-no-files-found: warn
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/BankInfinity.Web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/BankInfinity.Web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npx ng test --watch=false --browsers=ChromeHeadless
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build API image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/BankInfinity.Api/Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
