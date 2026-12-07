@@ -10,8 +10,8 @@ public sealed record TransferCompletedEvent : IntegrationEvent
     public required Guid TransferGroupId { get; init; }
     public required Guid SenderAccountId { get; init; }
     public required Guid ReceiverAccountId { get; init; }
-    public required string SenderAccountNumber { get; init; }
-    public required string ReceiverAccountNumber { get; init; }
+    public required string SenderIban { get; init; }
+    public required string ReceiverIban { get; init; }
     public required Guid SenderUserId { get; init; }
     public required Guid ReceiverUserId { get; init; }
     public required decimal Amount { get; init; }

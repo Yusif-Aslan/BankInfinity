@@ -1,5 +1,5 @@
 // tests/BankInfinity.Api.IntegrationTests/AccountOpenUniqueIndexMigrationTests.cs
-using BankInfinity.Domain.ValueObjects;
+using System.Security.Cryptography;
 using BankInfinity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -96,7 +96,7 @@ public class AccountOpenUniqueIndexMigrationTests(IntegrationTestFixture fixture
 
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("userId", userId);
-        command.Parameters.AddWithValue("accountNumber", AccountNumber.Generate().Value);
+        command.Parameters.AddWithValue("accountNumber", LegacyAccountNumber());
         command.Parameters.AddWithValue("type", type);
         command.Parameters.AddWithValue("balance", balance);
         command.Parameters.AddWithValue("currency", currency);
@@ -106,6 +106,10 @@ public class AccountOpenUniqueIndexMigrationTests(IntegrationTestFixture fixture
 
         return id;
     }
+
+    // The schema this test starts from stores an 11-character "BI" number; only uniqueness matters here.
+    private static string LegacyAccountNumber() =>
+        $"BI{RandomNumberGenerator.GetInt32(1_000_000_000):D9}";
 
     private static async Task<string> GetStatusAsync(string connectionString, Guid accountId, CancellationToken cancellationToken)
     {

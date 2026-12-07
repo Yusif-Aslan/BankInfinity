@@ -18,6 +18,7 @@ import { AccountsStore } from '../../../core/state/accounts.store';
 import { CategoryBadgeComponent } from '../../../shared/components/category-badge/category-badge.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { formatCurrencyAmount } from '../../../shared/utils/format-currency';
+import { formatIban } from '../../../shared/utils/iban';
 
 @Component({
   selector: 'app-transaction-history',
@@ -42,6 +43,7 @@ export class TransactionHistoryComponent {
   protected readonly accountsStore = inject(AccountsStore);
 
   protected readonly TransactionType = TransactionType;
+  protected readonly formatIban = formatIban;
 
   protected readonly selectedAccountId = signal<string | null>(null);
   protected readonly pager = signal<CursorPager<TransactionDto> | null>(null);

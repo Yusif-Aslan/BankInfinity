@@ -3,6 +3,7 @@ using System.Net;
 using BankInfinity.Application.Common.Interfaces.Notifications;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Messaging.IntegrationEvents;
+using BankInfinity.Domain.ValueObjects;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -41,11 +42,15 @@ public sealed class TransferCompletedConsumer(
         var body = $"""
             <p>Hi {WebUtility.HtmlEncode(sender.FullName)},</p>
             <p>You sent {integrationEvent.Amount:N2} {integrationEvent.Currency} from account
-            {integrationEvent.SenderAccountNumber} to account {integrationEvent.ReceiverAccountNumber}.</p>
+            {FormatIban(integrationEvent.SenderIban)} to account {FormatIban(integrationEvent.ReceiverIban)}.</p>
             <p>Description: {WebUtility.HtmlEncode(integrationEvent.Description)}</p>
             <p>Your new balance is {integrationEvent.SenderBalanceAfter:N2} {integrationEvent.Currency}.</p>
             """;
 
         await emailSender.SendAsync(sender.Email.Value, subject, body, cancellationToken).ConfigureAwait(false);
     }
+
+    // A receipt must still go out for a malformed payload, so fall back to the raw (encoded) value.
+    private static string FormatIban(string value) =>
+        Iban.TryParse(value, out var iban) ? iban.ToDisplayString() : WebUtility.HtmlEncode(value);
 }

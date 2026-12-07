@@ -3,6 +3,7 @@ using BankInfinity.Application.Common.Abstractions;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Models;
 using BankInfinity.Application.Features.Accounts.Dtos;
+using BankInfinity.Domain.Common;
 using BankInfinity.Domain.Enums;
 using BankInfinity.Domain.ValueObjects;
 
@@ -13,19 +14,20 @@ public sealed class LookupAccountQueryHandler(
     IUserRepository userRepository)
     : IQueryHandler<LookupAccountQuery, AccountLookupDto>
 {
-    // Same answer for "malformed", "doesn't exist" and "frozen/closed" — a lookup must not
-    // reveal anything about accounts that can't receive money.
+    // Same answer for "malformed", "another bank's IBAN", "doesn't exist" and "frozen/closed" —
+    // a lookup must not reveal anything about accounts that can't receive money. Only internal
+    // transfers exist, so a foreign sort code never reaches the database.
     private static readonly Error NotFound = Error.NotFound(
         ErrorCodes.Account.NotFound,
-        "No active account with that number.");
+        "No active account with that IBAN.");
 
     public async Task<Result<AccountLookupDto>> Handle(LookupAccountQuery request, CancellationToken cancellationToken)
     {
-        if (!AccountNumber.TryParse(Normalize(request.AccountNumber), out var accountNumber))
+        if (!Iban.TryParse(request.Iban, out var iban) || iban.SortCode != BankIdentity.SortCode)
             return Result.Failure<AccountLookupDto>(NotFound);
 
         var account = await accountRepository
-            .GetByAccountNumberAsync(accountNumber.Value, cancellationToken)
+            .GetByIbanAsync(iban.Value, cancellationToken)
             .ConfigureAwait(false);
 
         if (account is null || account.Status != AccountStatus.Active)
@@ -38,14 +40,10 @@ public sealed class LookupAccountQueryHandler(
 
         return Result.Success(new AccountLookupDto(
             account.Id,
-            account.AccountNumber.Value,
+            account.Iban.Value,
             MaskHolderName(holder.FullName),
             account.Balance.Currency));
     }
-
-    /// <summary>Accepts what people actually paste: lower case, spaces, dashes.</summary>
-    public static string Normalize(string? input) =>
-        new string((input ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
 
     /// <summary>"Yusif-Aslan Mammadov" → "Yusif-Aslan M." — enough to recognise, not enough to harvest.</summary>
     public static string MaskHolderName(string fullName)

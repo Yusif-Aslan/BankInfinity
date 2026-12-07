@@ -9,6 +9,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { AccountsStore } from '../../../../core/state/accounts.store';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { currencyCode } from '../../../../shared/utils/format-currency';
+import { formatIban } from '../../../../shared/utils/iban';
 
 interface OpenAccountForm {
   type: FormControl<AccountType>;
@@ -97,7 +98,7 @@ export class OpenAccountModalComponent {
       const { type, currency } = this.form.getRawValue();
       const account = await firstValueFrom(this.accountService.open({ type, currency }));
       this.accountsStore.addAccount(account);
-      this.toastService.success('Account opened', `Your new account ${account.accountNumber} is ready.`);
+      this.toastService.success('Account opened', `Your new account ${formatIban(account.iban)} is ready.`);
       this.closed.emit();
     } catch (error) {
       this.bannerError.set(this.describeError(error));

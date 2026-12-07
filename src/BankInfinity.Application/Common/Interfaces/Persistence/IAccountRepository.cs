@@ -17,7 +17,7 @@ public interface IAccountRepository : IRepository<Account>
         IReadOnlyCollection<Guid> accountIds,
         CancellationToken cancellationToken = default);
 
-    Task<Account?> GetByAccountNumberAsync(string accountNumber, CancellationToken cancellationToken = default);
+    Task<Account?> GetByIbanAsync(string iban, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Account>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
 

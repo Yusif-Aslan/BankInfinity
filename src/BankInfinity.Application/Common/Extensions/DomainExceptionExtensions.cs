@@ -36,7 +36,7 @@ public static class DomainExceptionExtensions
         InvalidEmailAddressException e =>
             Error.Validation(ErrorCodes.Common.Validation, e.Message),
 
-        InvalidAccountNumberException e =>
+        InvalidIbanException e =>
             Error.Validation(ErrorCodes.Account.NotFound, e.Message),
 
         InterestNotApplicableException e =>

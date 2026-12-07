@@ -7,7 +7,7 @@ export interface OpenAccountRequest {
 
 export interface AccountDto {
   id: string;
-  accountNumber: string;
+  iban: string;
   type: AccountType;
   balance: number;
   currency: Currency;
@@ -19,7 +19,7 @@ export interface AccountDto {
 // Payee preview from GET /accounts/lookup — masked holder name, no balance.
 export interface AccountLookupDto {
   accountId: string;
-  accountNumber: string;
+  iban: string;
   holderName: string;
   currency: Currency;
 }

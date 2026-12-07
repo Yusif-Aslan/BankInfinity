@@ -59,13 +59,13 @@ public sealed class AccountsController(ISender sender) : ControllerBase
         return result.ToActionResult();
     }
 
-    /// <summary>Resolves an account number (as typed by a user) to a payee preview.</summary>
+    /// <summary>Resolves an IBAN (as typed or pasted by a user) to a payee preview.</summary>
     [HttpGet("lookup")]
     [EnableRateLimiting(RateLimitPolicies.Lookup)]
-    public async Task<IActionResult> Lookup([FromQuery] string? accountNumber, CancellationToken cancellationToken)
+    public async Task<IActionResult> Lookup([FromQuery] string? iban, CancellationToken cancellationToken)
     {
         var result = await sender
-            .Send(new LookupAccountQuery(accountNumber ?? string.Empty), cancellationToken)
+            .Send(new LookupAccountQuery(iban ?? string.Empty), cancellationToken)
             .ConfigureAwait(false);
 
         return result.ToActionResult();

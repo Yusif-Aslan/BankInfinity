@@ -32,7 +32,7 @@ public sealed class AccountRepository(BankInfinityDbContext dbContext) : IAccoun
         // locking clause), then load the entities through a normal EF query on the same
         // connection/transaction — which sees the rows already locked without re-requesting
         // the lock. Composing FromSql further to also select the mapped entity (owned
-        // AccountNumber, ComplexProperty Balance with custom column names) hits real EF Core
+        // Iban, ComplexProperty Balance with custom column names) hits real EF Core
         // translation gaps: the generated outer query falls back to default complex-type
         // column names ("Balance_Amount") instead of the ones configured in
         // AccountConfiguration ("Balance"), and system columns like xmin aren't included by
@@ -61,9 +61,9 @@ public sealed class AccountRepository(BankInfinityDbContext dbContext) : IAccoun
         return accounts.OrderBy(a => a.Id).ToList();
     }
 
-    public async Task<Account?> GetByAccountNumberAsync(string accountNumber, CancellationToken cancellationToken = default) =>
+    public async Task<Account?> GetByIbanAsync(string iban, CancellationToken cancellationToken = default) =>
         await dbContext.Accounts
-            .FirstOrDefaultAsync(a => a.AccountNumber.Value == accountNumber, cancellationToken)
+            .FirstOrDefaultAsync(a => a.Iban.Value == iban, cancellationToken)
             .ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Account>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>

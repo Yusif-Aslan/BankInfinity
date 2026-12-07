@@ -40,9 +40,9 @@ export class AccountService {
     return this.http.get<AccountDto[]>(`${this.baseUrl}/mine`);
   }
 
-  lookup(accountNumber: string): Observable<AccountLookupDto> {
+  lookup(iban: string): Observable<AccountLookupDto> {
     return this.http.get<AccountLookupDto>(`${this.baseUrl}/lookup`, {
-      params: new HttpParams().set('accountNumber', accountNumber),
+      params: new HttpParams().set('iban', iban),
     });
   }
 

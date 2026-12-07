@@ -285,16 +285,16 @@ namespace BankInfinity.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BankInfinity.Domain.Entities.Account", b =>
                 {
-                    b.OwnsOne("BankInfinity.Domain.ValueObjects.AccountNumber", "AccountNumber", b1 =>
+                    b.OwnsOne("BankInfinity.Domain.ValueObjects.Iban", "Iban", b1 =>
                         {
                             b1.Property<Guid>("AccountId")
                                 .HasColumnType("uuid");
 
                             b1.Property<string>("Value")
                                 .IsRequired()
-                                .HasMaxLength(11)
-                                .HasColumnType("character varying(11)")
-                                .HasColumnName("AccountNumber");
+                                .HasMaxLength(28)
+                                .HasColumnType("character varying(28)")
+                                .HasColumnName("Iban");
 
                             b1.HasKey("AccountId");
 
@@ -307,7 +307,7 @@ namespace BankInfinity.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("AccountId");
                         });
 
-                    b.Navigation("AccountNumber")
+                    b.Navigation("Iban")
                         .IsRequired();
                 });
 
