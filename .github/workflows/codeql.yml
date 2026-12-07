@@ -19,6 +19,8 @@ jobs:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
+      # The analyze step reads its own workflow run before uploading SARIF; private repositories need this grant.
+      actions: read
       contents: read
       security-events: write
     strategy:
