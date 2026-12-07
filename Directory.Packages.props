@@ -23,7 +23,7 @@
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11" />
         <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
         <PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
-        <PackageVersion Include="Quartz" Version="3.19.1" />
+        <PackageVersion Include="Quartz" Version="4.9.2" />
         <PackageVersion Include="Quartz.Extensions.Hosting" Version="3.19.1" />
         <PackageVersion Include="Polly" Version="8.7.0" />
         <!-- Microsoft.Extensions.Http.Polly is deprecated and targets the legacy Polly v7
