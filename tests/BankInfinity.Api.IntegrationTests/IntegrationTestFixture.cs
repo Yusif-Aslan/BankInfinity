@@ -1,15 +1,22 @@
 // tests/BankInfinity.Api.IntegrationTests/IntegrationTestFixture.cs
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text.Json.Serialization;
+using BankInfinity.Api.IntegrationTests.TestSupport;
 using BankInfinity.Application.Common.Constants;
 using BankInfinity.Application.Common.Interfaces.Identity;
+using BankInfinity.Application.Common.Interfaces.Notifications;
 using BankInfinity.Domain.Entities;
 using BankInfinity.Domain.ValueObjects;
 using BankInfinity.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RabbitMQ.Client;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
@@ -36,9 +43,15 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
     private const string RabbitMqUser = "bankinfinity";
     private const string RabbitMqPassword = "integration-test-password";
 
+    // A fixed host port instead of a random one: Docker assigns a new random port when a stopped
+    // container starts again, while the Api keeps the address it read at startup. OutboxTests stop
+    // and restart the broker, so the address has to survive that.
+    private static readonly int RabbitMqHostPort = GetFreeTcpPort();
+
     private readonly RabbitMqContainer _rabbitMqContainer = new RabbitMqBuilder("rabbitmq:4-management-alpine")
         .WithUsername(RabbitMqUser)
         .WithPassword(RabbitMqPassword)
+        .WithPortBinding(RabbitMqHostPort, 5672)
         .Build();
 
     private static readonly string[] HighRateLimits =
@@ -56,7 +69,17 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
 
     public HttpClient ApiClient { get; private set; } = null!;
 
+    /// <summary>Replaces SMTP for the whole host, so consumer side effects can be asserted.</summary>
+    public CapturingEmailSender EmailSender { get; } = new();
+
     public string PostgresConnectionString => _postgresContainer.GetConnectionString();
+
+    /// <summary>Simulates a broker outage; the Api keeps running and reconnects after <see cref="StartRabbitMqAsync"/>.</summary>
+    public Task StopRabbitMqAsync(CancellationToken cancellationToken = default) =>
+        _rabbitMqContainer.StopAsync(cancellationToken);
+
+    public Task StartRabbitMqAsync(CancellationToken cancellationToken = default) =>
+        _rabbitMqContainer.StartAsync(cancellationToken);
 
     /// <summary>A fresh connection to the same RabbitMQ broker the Api under test is using — for
     /// tests that need to publish/inspect messages directly (e.g. DeadLetterQueueTests).</summary>
@@ -128,8 +151,23 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
         ApiClient = CreateClient();
     }
 
+    // Services only: configuration still comes from the environment variables above.
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(EmailSender);
+        });
+
     private static void SetEnvironmentVariable(string name, string value) =>
         Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.Process);
+
+    private static int GetFreeTcpPort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
 
     public override async ValueTask DisposeAsync()
     {
