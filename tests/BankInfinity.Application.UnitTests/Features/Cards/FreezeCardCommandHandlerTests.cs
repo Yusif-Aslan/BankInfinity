@@ -28,7 +28,7 @@ public class FreezeCardCommandHandlerTests
         var card = CardTestData.IssueCard(holder);
 
         _currentUser.UserId.Returns(holder.Id);
-        _cardRepository.GetByIdAsync(card.Id, Arg.Any<CancellationToken>()).Returns(card);
+        _cardRepository.GetForUpdateAsync(card.Id, Arg.Any<CancellationToken>()).Returns(card);
 
         return card;
     }

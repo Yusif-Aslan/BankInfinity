@@ -50,6 +50,15 @@ public sealed class CreateCardTransactionCommandHandler(
         if (accounts is not [var account])
             return Result.Failure<TransactionDto>(Error.NotFound(ErrorCodes.Account.NotFound, "Account not found."));
 
+        // Account first, then card — the order IAccountRepository prescribes. The card read above
+        // may predate a concurrent freeze or termination; DebitByCard checks the locked state.
+        var lockedCard = await cardRepository.GetForUpdateAsync(card.Id, cancellationToken).ConfigureAwait(false);
+
+        if (lockedCard is null)
+            return Result.Failure<TransactionDto>(Error.NotFound(ErrorCodes.Card.NotFound, "Card not found."));
+
+        card = lockedCard;
+
         Transaction transaction;
 
         try

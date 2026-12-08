@@ -23,7 +23,7 @@ public sealed class TerminateCardCommandHandler(
         if (currentUser.UserId is not { } callerId)
             return Result.Failure(Error.Unauthorized(ErrorCodes.Common.Unauthorized, "Authentication is required."));
 
-        var card = await cardRepository.GetByIdAsync(request.CardId, cancellationToken).ConfigureAwait(false);
+        var card = await cardRepository.GetForUpdateAsync(request.CardId, cancellationToken).ConfigureAwait(false);
 
         if (card is null)
             return Result.Failure(Error.NotFound(ErrorCodes.Card.NotFound, "Card not found."));

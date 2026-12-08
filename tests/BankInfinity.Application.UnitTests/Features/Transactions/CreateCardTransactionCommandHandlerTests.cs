@@ -41,6 +41,7 @@ public class CreateCardTransactionCommandHandlerTests
 
         _currentUser.UserId.Returns(holder.Id);
         _cardRepository.GetByIdAsync(card.Id, Arg.Any<CancellationToken>()).Returns(card);
+        _cardRepository.GetForUpdateAsync(card.Id, Arg.Any<CancellationToken>()).Returns(card);
         _accountRepository
             .GetForUpdateOrderedAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == account.Id), Arg.Any<CancellationToken>())
             .Returns([account]);
@@ -67,6 +68,47 @@ public class CreateCardTransactionCommandHandlerTests
             Arg.Is<Transaction>(t => t.CardId == card.Id && t.Type == TransactionType.CardPurchase),
             Arg.Any<CancellationToken>());
         _accountRepository.Received(1).Update(account);
+        Received.InOrder(() =>
+        {
+            _accountRepository.GetForUpdateOrderedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _cardRepository.GetForUpdateAsync(card.Id, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task Handle_CardFrozenWhileWaitingForItsLock_ReturnsNotUsableAndAddsNoTransaction()
+    {
+        var (account, card) = ArrangeOwnCard();
+
+        // The unlocked read sees an active card; the freeze commits before the lock is granted.
+        _cardRepository.GetForUpdateAsync(card.Id, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            card.Freeze();
+            return card;
+        });
+
+        var result = await CreateHandler().Handle(
+            new CreateCardTransactionCommand(card.Id, 5m, "Shop", "key-1"),
+            TestContext.Current.CancellationToken);
+
+        result.Error!.Type.Should().Be(ErrorType.Conflict);
+        result.Error.Code.Should().Be(ErrorCodes.Card.NotUsable);
+        account.Balance.Amount.Should().Be(200m);
+        await _transactionRepository.DidNotReceive().AddAsync(Arg.Any<Transaction>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_CardGoneOnceLocked_ReturnsCardNotFound()
+    {
+        var (account, card) = ArrangeOwnCard();
+        _cardRepository.GetForUpdateAsync(card.Id, Arg.Any<CancellationToken>()).Returns((Card?)null);
+
+        var result = await CreateHandler().Handle(
+            new CreateCardTransactionCommand(card.Id, 5m, "Shop", "key-1"),
+            TestContext.Current.CancellationToken);
+
+        result.Error!.Code.Should().Be(ErrorCodes.Card.NotFound);
+        account.Balance.Amount.Should().Be(200m);
     }
 
     [Theory]
