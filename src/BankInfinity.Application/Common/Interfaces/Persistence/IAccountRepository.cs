@@ -12,6 +12,13 @@ public interface IAccountRepository : IRepository<Account>
     /// This ordering is the non-negotiable deadlock-avoidance guarantee for
     /// simultaneous opposing transfers (A→B racing B→A) — implementations must not
     /// relax it. Returns fewer entries than requested if some ids do not exist.
+    /// <para>
+    /// Across aggregates the order is accounts first, then their cards
+    /// (<see cref="ICardRepository.GetForUpdateAsync"/>,
+    /// <see cref="ICardRepository.GetNonTerminatedByAccountIdForUpdateAsync"/>): a card payment and
+    /// account closing both follow it, and commands that lock only a card (freeze, unfreeze,
+    /// terminate) never take an account lock afterwards, so none of them can deadlock another.
+    /// </para>
     /// </summary>
     Task<IReadOnlyList<Account>> GetForUpdateOrderedAsync(
         IReadOnlyCollection<Guid> accountIds,

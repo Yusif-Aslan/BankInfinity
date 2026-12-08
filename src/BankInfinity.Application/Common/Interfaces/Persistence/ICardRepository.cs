@@ -7,8 +7,18 @@ public interface ICardRepository : IRepository<Card>
 {
     Task<IReadOnlyList<Card>> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Active and frozen cards of the account, tracked for update.</summary>
-    Task<IReadOnlyList<Card>> GetNonTerminatedByAccountIdAsync(Guid accountId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Loads the card under a <c>SELECT … FOR UPDATE</c> row lock; must run inside a transaction.
+    /// An instance already tracked by this context is reloaded, so the result is the state
+    /// committed when the lock was granted. Lock order rules: see <see cref="IAccountRepository"/>.
+    /// </summary>
+    Task<Card?> GetForUpdateAsync(Guid cardId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Active and frozen cards of the account under a <c>SELECT … FOR UPDATE</c> row lock,
+    /// taken in ascending <c>Id</c> order. Lock the account first (see <see cref="IAccountRepository"/>).
+    /// </summary>
+    Task<IReadOnlyList<Card>> GetNonTerminatedByAccountIdForUpdateAsync(Guid accountId, CancellationToken cancellationToken = default);
 
     Task<int> CountNonTerminatedByAccountIdAsync(Guid accountId, CancellationToken cancellationToken = default);
 

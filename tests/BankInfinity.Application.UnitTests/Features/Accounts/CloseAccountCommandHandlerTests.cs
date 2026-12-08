@@ -57,11 +57,16 @@ public class CloseAccountCommandHandlerTests
 
         _currentUser.UserId.Returns(holder.Id);
         ArrangeLockedAccount(account);
-        _cardRepository.GetNonTerminatedByAccountIdAsync(account.Id, Arg.Any<CancellationToken>()).Returns([active, frozen]);
+        _cardRepository.GetNonTerminatedByAccountIdForUpdateAsync(account.Id, Arg.Any<CancellationToken>()).Returns([active, frozen]);
 
         var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
+        Received.InOrder(() =>
+        {
+            _accountRepository.GetForUpdateOrderedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _cardRepository.GetNonTerminatedByAccountIdForUpdateAsync(account.Id, Arg.Any<CancellationToken>());
+        });
         new[] { active, frozen }.Should().AllSatisfy(card =>
         {
             card.Status.Should().Be(CardStatus.Terminated);
@@ -90,7 +95,7 @@ public class CloseAccountCommandHandlerTests
 
         _currentUser.UserId.Returns(holder.Id);
         ArrangeLockedAccount(account);
-        _cardRepository.GetNonTerminatedByAccountIdAsync(account.Id, Arg.Any<CancellationToken>()).Returns([card]);
+        _cardRepository.GetNonTerminatedByAccountIdForUpdateAsync(account.Id, Arg.Any<CancellationToken>()).Returns([card]);
 
         var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 

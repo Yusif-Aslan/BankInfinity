@@ -36,8 +36,10 @@ public sealed class CloseAccountCommandHandler(
         if (account.UserId != callerId && !currentUser.IsInRole(UserRole.Admin))
             return Result.Failure(Error.Forbidden(ErrorCodes.Account.NotOwned, "You do not own this account."));
 
+        // Cards are locked after the account, the same order a card payment takes, so closing
+        // cannot deadlock with a payment and no payment commits against a card terminated here.
         var cards = await cardRepository
-            .GetNonTerminatedByAccountIdAsync(account.Id, cancellationToken)
+            .GetNonTerminatedByAccountIdForUpdateAsync(account.Id, cancellationToken)
             .ConfigureAwait(false);
 
         var now = clock.UtcNow;

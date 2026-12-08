@@ -7,6 +7,7 @@ using BankInfinity.Domain.Enums;
 using BankInfinity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace BankInfinity.Api.IntegrationTests;
 
@@ -67,6 +68,43 @@ public class CardPaymentTests(IntegrationTestFixture fixture)
     }
 
     [Fact]
+    public async Task Pay_CardFrozenByConcurrentTransactionWhileWaitingForItsLock_Returns409NotUsableAndWritesNoTransaction()
+    {
+        var auth = await CreateClientAsync("pay-race");
+        var accountId = await AccountSeeding.SeedFundedAccountAsync(fixture, auth.UserId, 100m);
+        var cardId = await CardSeeding.IssueAsync(auth, accountId);
+
+        await using var holder = new NpgsqlConnection(fixture.PostgresConnectionString);
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await using var holderTransaction = await holder.BeginTransactionAsync(TestContext.Current.CancellationToken);
+
+        var holderPid = await ExecuteScalarAsync<int>(holder, holderTransaction, "SELECT pg_backend_pid()");
+
+        // Stands in for a freeze that has locked the card row and changed it but not committed yet.
+        await ExecuteNonQueryAsync(holder, holderTransaction, """SELECT 1 FROM "Cards" WHERE "Id" = @id FOR UPDATE""", cardId);
+        await ExecuteNonQueryAsync(holder, holderTransaction, """UPDATE "Cards" SET "Status" = 'Frozen' WHERE "Id" = @id""", cardId);
+
+        var payment = PayAsync(auth, cardId, 5m, "Shop");
+
+        await WaitUntilBlockedByAsync(holderPid, TimeSpan.FromSeconds(30));
+        payment.IsCompleted.Should().BeFalse("the payment must be waiting on the held card row lock");
+
+        await holderTransaction.CommitAsync(TestContext.Current.CancellationToken);
+        using var response = await payment.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        await ShouldBeNotUsableAsync(response);
+        (await AccountSeeding.GetBalanceAsync(auth, accountId)).Should().Be(100m);
+
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<BankInfinityDbContext>();
+        var cardTransactions = await dbContext.Transactions
+            .AsNoTracking()
+            .CountAsync(t => t.CardId == cardId, TestContext.Current.CancellationToken);
+
+        cardTransactions.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Pay_WithExpiredCard_Returns409NotUsable()
     {
         var auth = await CreateClientAsync("pay-expired");
@@ -110,6 +148,44 @@ public class CardPaymentTests(IntegrationTestFixture fixture)
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         var problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(TestContext.Current.CancellationToken);
         problem!.Title.Should().Be("card.not_usable");
+    }
+
+    private async Task WaitUntilBlockedByAsync(int holderPid, TimeSpan timeout)
+    {
+        await using var probe = new NpgsqlConnection(fixture.PostgresConnectionString);
+        await probe.OpenAsync(TestContext.Current.CancellationToken);
+
+        var deadline = DateTime.UtcNow + timeout;
+
+        while (DateTime.UtcNow < deadline)
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT count(*) FROM pg_stat_activity WHERE @holderPid = ANY(pg_blocking_pids(pid))",
+                probe);
+            command.Parameters.AddWithValue("holderPid", holderPid);
+
+            var blockedSessions = (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+
+            if (blockedSessions > 0)
+                return;
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException("The payment never blocked on the held card row lock.");
+    }
+
+    private static async Task<T> ExecuteScalarAsync<T>(NpgsqlConnection connection, NpgsqlTransaction transaction, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        return (T)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+    }
+
+    private static async Task ExecuteNonQueryAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string sql, Guid cardId)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        command.Parameters.AddWithValue("id", cardId);
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
     private sealed record ProblemResponse([property: JsonPropertyName("title")] string Title);
