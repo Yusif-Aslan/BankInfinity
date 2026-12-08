@@ -1,5 +1,6 @@
 // src/BankInfinity.Infrastructure/DependencyInjection.cs
 using BankInfinity.Infrastructure.Ai.Groq;
+using BankInfinity.Infrastructure.Cards;
 using BankInfinity.Infrastructure.Categorization;
 using BankInfinity.Infrastructure.Identity;
 using BankInfinity.Infrastructure.Messaging.RabbitMq;
@@ -21,6 +22,7 @@ public static class DependencyInjection
         services.AddIdentityInfrastructure(configuration);
         services.AddNotificationsInfrastructure(configuration);
         services.AddCategorization();
+        services.AddCardsInfrastructure(configuration);
         services.AddGroqChatAssistant(configuration);
         services.AddRabbitMqMessaging(configuration);
         services.AddQuartzScheduling(configuration);
