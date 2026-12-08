@@ -12,6 +12,8 @@ import { AuthStore } from '../state/auth.store';
 
 const COLD_START_STATUS_CODES = new Set([502, 503, 504]);
 
+const STEP_UP_REJECTED_CODE = 'user.invalid_credentials';
+
 const DEFAULT_CODE_BY_STATUS: Record<number, string> = {
   401: 'common.unauthorized',
   403: 'common.forbidden',
@@ -77,11 +79,15 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       const detail = problem.detail ?? 'An unexpected error occurred.';
 
       if (error.status === 401) {
-        const isRefreshCall = req.url.includes('/auth/refresh');
-        const onAuthPage = PUBLIC_AUTH_ROUTES.some((route) => router.url.startsWith(route));
-        authStore.clearSession();
-        if (!isRefreshCall && !onAuthPage) {
-          void router.navigateByUrl('/login');
+        // A wrong password on a step-up check (card reveal) is answered with 401 too, but the
+        // session itself is still valid — only an actual auth failure ends it.
+        if (code !== STEP_UP_REJECTED_CODE) {
+          const isRefreshCall = req.url.includes('/auth/refresh');
+          const onAuthPage = PUBLIC_AUTH_ROUTES.some((route) => router.url.startsWith(route));
+          authStore.clearSession();
+          if (!isRefreshCall && !onAuthPage) {
+            void router.navigateByUrl('/login');
+          }
         }
         return throwError(() => new ApiError({ status: error.status, title: code, detail }));
       }
