@@ -13,16 +13,18 @@ namespace BankInfinity.Application.UnitTests.Features.Accounts;
 
 public class CloseAccountCommandHandlerTests
 {
+    private const string Ip = "203.0.113.5";
     private static readonly DateTime Now = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
     private readonly ICardRepository _cardRepository = Substitute.For<ICardRepository>();
+    private readonly ICardAuditEventRepository _auditRepository = Substitute.For<ICardAuditEventRepository>();
     private readonly ICurrentUserService _currentUser = Substitute.For<ICurrentUserService>();
     private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
 
     public CloseAccountCommandHandlerTests() => _clock.UtcNow.Returns(Now);
 
-    private CloseAccountCommandHandler CreateHandler() => new(_accountRepository, _cardRepository, _currentUser, _clock);
+    private CloseAccountCommandHandler CreateHandler() => new(_accountRepository, _cardRepository, _auditRepository, _currentUser, _clock);
 
     private void ArrangeLockedAccount(Account account) =>
         _accountRepository
@@ -38,7 +40,7 @@ public class CloseAccountCommandHandlerTests
         _currentUser.UserId.Returns(ownerId);
         ArrangeLockedAccount(account);
 
-        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         account.Status.Should().Be(AccountStatus.Closed);
@@ -57,7 +59,7 @@ public class CloseAccountCommandHandlerTests
         ArrangeLockedAccount(account);
         _cardRepository.GetNonTerminatedByAccountIdAsync(account.Id, Arg.Any<CancellationToken>()).Returns([active, frozen]);
 
-        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         new[] { active, frozen }.Should().AllSatisfy(card =>
@@ -67,6 +69,15 @@ public class CloseAccountCommandHandlerTests
         });
         _cardRepository.Received(1).Update(active);
         _cardRepository.Received(1).Update(frozen);
+
+        foreach (var card in new[] { active, frozen })
+        {
+            await _auditRepository.Received(1).AddAsync(
+                Arg.Is<CardAuditEvent>(e =>
+                    e.CardId == card.Id && e.UserId == holder.Id && e.Action == CardAuditAction.Terminated
+                    && e.IpAddress == Ip && e.OccurredAtUtc == Now),
+                Arg.Any<CancellationToken>());
+        }
     }
 
     [Fact]
@@ -81,10 +92,11 @@ public class CloseAccountCommandHandlerTests
         ArrangeLockedAccount(account);
         _cardRepository.GetNonTerminatedByAccountIdAsync(account.Id, Arg.Any<CancellationToken>()).Returns([card]);
 
-        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();
         card.Status.Should().Be(CardStatus.Active);
+        await _auditRepository.DidNotReceive().AddAsync(Arg.Any<CardAuditEvent>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -96,7 +108,7 @@ public class CloseAccountCommandHandlerTests
         _currentUser.IsInRole(UserRole.Admin).Returns(false);
         ArrangeLockedAccount(account);
 
-        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new CloseAccountCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Type.Should().Be(ErrorType.Forbidden);
@@ -110,7 +122,7 @@ public class CloseAccountCommandHandlerTests
             .GetForUpdateOrderedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var result = await CreateHandler().Handle(new CloseAccountCommand(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new CloseAccountCommand(Guid.NewGuid(), Ip), TestContext.Current.CancellationToken);
 
         result.Error!.Type.Should().Be(ErrorType.NotFound);
     }

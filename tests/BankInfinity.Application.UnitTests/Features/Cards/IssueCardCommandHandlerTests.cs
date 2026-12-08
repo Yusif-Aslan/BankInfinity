@@ -13,9 +13,12 @@ namespace BankInfinity.Application.UnitTests.Features.Cards;
 
 public class IssueCardCommandHandlerTests
 {
+    private const string Ip = "203.0.113.5";
+
     private readonly IAccountRepository _accountRepository = Substitute.For<IAccountRepository>();
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly ICardRepository _cardRepository = Substitute.For<ICardRepository>();
+    private readonly ICardAuditEventRepository _auditRepository = Substitute.For<ICardAuditEventRepository>();
     private readonly ICardNumberGenerator _cardNumberGenerator = Substitute.For<ICardNumberGenerator>();
     private readonly ICardDataProtector _cardDataProtector = Substitute.For<ICardDataProtector>();
     private readonly ICurrentUserService _currentUser = Substitute.For<ICurrentUserService>();
@@ -29,7 +32,7 @@ public class IssueCardCommandHandlerTests
     }
 
     private IssueCardCommandHandler CreateHandler() =>
-        new(_accountRepository, _userRepository, _cardRepository, _cardNumberGenerator, _cardDataProtector, _currentUser, _clock);
+        new(_accountRepository, _userRepository, _cardRepository, _auditRepository, _cardNumberGenerator, _cardDataProtector, _currentUser, _clock);
 
     private (User Holder, Account Account) ArrangeOwnAccount()
     {
@@ -50,7 +53,7 @@ public class IssueCardCommandHandlerTests
     {
         var (holder, account) = ArrangeOwnAccount();
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         result.Value!.AccountId.Should().Be(account.Id);
@@ -64,6 +67,11 @@ public class IssueCardCommandHandlerTests
         await _cardRepository.Received(1).AddAsync(
             Arg.Is<Card>(card => card.UserId == holder.Id && card.AccountId == account.Id),
             Arg.Any<CancellationToken>());
+        await _auditRepository.Received(1).AddAsync(
+            Arg.Is<CardAuditEvent>(e =>
+                e.CardId == result.Value.Id && e.UserId == holder.Id && e.Action == CardAuditAction.Issued
+                && e.IpAddress == Ip && e.OccurredAtUtc == CardTestData.Now),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -71,7 +79,7 @@ public class IssueCardCommandHandlerTests
     {
         _currentUser.UserId.Returns((Guid?)null);
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(Guid.NewGuid(), Ip), TestContext.Current.CancellationToken);
 
         result.Error!.Type.Should().Be(ErrorType.Unauthorized);
     }
@@ -84,7 +92,7 @@ public class IssueCardCommandHandlerTests
             .GetForUpdateOrderedAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(Guid.NewGuid(), Ip), TestContext.Current.CancellationToken);
 
         result.Error!.Code.Should().Be(ErrorCodes.Account.NotFound);
     }
@@ -95,7 +103,7 @@ public class IssueCardCommandHandlerTests
         var (_, account) = ArrangeOwnAccount();
         _currentUser.UserId.Returns(Guid.NewGuid());
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.Error!.Type.Should().Be(ErrorType.Forbidden);
         result.Error.Code.Should().Be(ErrorCodes.Account.NotOwned);
@@ -108,7 +116,7 @@ public class IssueCardCommandHandlerTests
         var (_, account) = ArrangeOwnAccount();
         account.Freeze();
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
         result.Error.Code.Should().Be(ErrorCodes.Account.NotActive);
@@ -121,7 +129,7 @@ public class IssueCardCommandHandlerTests
         var (_, account) = ArrangeOwnAccount();
         _cardRepository.CountNonTerminatedByAccountIdAsync(account.Id, Arg.Any<CancellationToken>()).Returns(3);
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.Error!.Type.Should().Be(ErrorType.Conflict);
         result.Error.Code.Should().Be(ErrorCodes.Card.LimitReached);
@@ -133,7 +141,7 @@ public class IssueCardCommandHandlerTests
         var (_, account) = ArrangeOwnAccount();
         _cardRepository.ExistsByPanHashAsync(Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(true, false);
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         _cardNumberGenerator.Received(2).Generate();
@@ -145,7 +153,7 @@ public class IssueCardCommandHandlerTests
         var (_, account) = ArrangeOwnAccount();
         _cardRepository.ExistsByPanHashAsync(Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id), TestContext.Current.CancellationToken);
+        var result = await CreateHandler().Handle(new IssueCardCommand(account.Id, Ip), TestContext.Current.CancellationToken);
 
         result.Error!.Code.Should().Be(ErrorCodes.Card.IssueConflict);
         _cardNumberGenerator.Received(5).Generate();

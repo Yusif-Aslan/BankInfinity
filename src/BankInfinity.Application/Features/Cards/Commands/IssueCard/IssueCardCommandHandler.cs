@@ -8,6 +8,7 @@ using BankInfinity.Application.Common.Interfaces.System;
 using BankInfinity.Application.Common.Models;
 using BankInfinity.Application.Features.Cards.Dtos;
 using BankInfinity.Domain.Entities;
+using BankInfinity.Domain.Enums;
 using BankInfinity.Domain.Exceptions;
 using BankInfinity.Domain.ValueObjects;
 
@@ -17,6 +18,7 @@ public sealed class IssueCardCommandHandler(
     IAccountRepository accountRepository,
     IUserRepository userRepository,
     ICardRepository cardRepository,
+    ICardAuditEventRepository cardAuditEventRepository,
     ICardNumberGenerator cardNumberGenerator,
     ICardDataProtector cardDataProtector,
     ICurrentUserService currentUser,
@@ -64,11 +66,12 @@ public sealed class IssueCardCommandHandler(
                 Error.Conflict(ErrorCodes.Card.IssueConflict, "The card could not be issued. Please try again."));
         }
 
+        var now = clock.UtcNow;
         Card card;
 
         try
         {
-            card = Card.Issue(account, holder, pan, cardCount, clock.UtcNow);
+            card = Card.Issue(account, holder, pan, cardCount, now);
         }
         catch (DomainException domainException)
         {
@@ -76,6 +79,9 @@ public sealed class IssueCardCommandHandler(
         }
 
         await cardRepository.AddAsync(card, cancellationToken).ConfigureAwait(false);
+        await cardAuditEventRepository
+            .AddAsync(CardAuditEvent.Record(card.Id, callerId, CardAuditAction.Issued, request.IpAddress, now), cancellationToken)
+            .ConfigureAwait(false);
 
         return Result.Success(CardDto.FromEntity(card, account.Iban.Value));
     }

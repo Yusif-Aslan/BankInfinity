@@ -1,7 +1,8 @@
 import { Currency, ExpenseCategory, TransactionType } from './enums';
 
-// accountId comes from the route, Idempotency-Key from the header
+// Idempotency-Key comes from the header; the account is the card's own
 export interface CreateCardTransactionRequest {
+  cardId: string;
   amount: number;
   description: string;
 }
@@ -16,4 +17,6 @@ export interface TransactionDto {
   description: string;
   category: ExpenseCategory;
   createdAtUtc: string;
+  // set only for purchases paid with a card
+  cardLast4: string | null;
 }

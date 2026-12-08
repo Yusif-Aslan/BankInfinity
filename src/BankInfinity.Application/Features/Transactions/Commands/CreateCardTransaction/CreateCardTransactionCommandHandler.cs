@@ -4,6 +4,7 @@ using BankInfinity.Application.Common.Extensions;
 using BankInfinity.Application.Common.Interfaces.Categorization;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
+using BankInfinity.Application.Common.Interfaces.System;
 using BankInfinity.Application.Common.Models;
 using BankInfinity.Application.Features.Transactions.Dtos;
 using BankInfinity.Domain.Entities;
@@ -19,10 +20,12 @@ namespace BankInfinity.Application.Features.Transactions.Commands.CreateCardTran
 /// AI, no messaging, purely the deterministic <see cref="ITransactionCategorizer"/>.
 /// </summary>
 public sealed class CreateCardTransactionCommandHandler(
+    ICardRepository cardRepository,
     IAccountRepository accountRepository,
     ITransactionRepository transactionRepository,
     ITransactionCategorizer categorizer,
     ICurrentUserService currentUser,
+    IDateTimeProvider clock,
     ILogger<CreateCardTransactionCommandHandler> logger)
     : ICommandHandler<CreateCardTransactionCommand, TransactionDto>
 {
@@ -34,20 +37,25 @@ public sealed class CreateCardTransactionCommandHandler(
                 Error.Unauthorized(ErrorCodes.Common.Unauthorized, "Authentication is required."));
         }
 
-        var account = await accountRepository.GetByIdAsync(request.AccountId, cancellationToken).ConfigureAwait(false);
+        var card = await cardRepository.GetByIdAsync(request.CardId, cancellationToken).ConfigureAwait(false);
 
-        if (account is null)
+        // Someone else's card is reported as missing, so its existence is not confirmed.
+        if (card is null || card.UserId != callerId)
+            return Result.Failure<TransactionDto>(Error.NotFound(ErrorCodes.Card.NotFound, "Card not found."));
+
+        var accounts = await accountRepository
+            .GetForUpdateOrderedAsync([card.AccountId], cancellationToken)
+            .ConfigureAwait(false);
+
+        if (accounts is not [var account])
             return Result.Failure<TransactionDto>(Error.NotFound(ErrorCodes.Account.NotFound, "Account not found."));
-
-        if (account.UserId != callerId && !currentUser.IsInRole(UserRole.Admin))
-            return Result.Failure<TransactionDto>(Error.Forbidden(ErrorCodes.Account.NotOwned, "You do not own this account."));
 
         Transaction transaction;
 
         try
         {
             var amount = Money.Create(request.Amount, account.Balance.Currency);
-            transaction = account.Debit(amount, request.Description, null, TransactionType.CardPurchase);
+            transaction = account.DebitByCard(card, amount, request.Description, clock.UtcNow);
         }
         catch (DomainException domainException)
         {
@@ -61,11 +69,12 @@ public sealed class CreateCardTransactionCommandHandler(
         accountRepository.Update(account);
 
         logger.LogInformation(
-            "Card transaction {TransactionId} on account {AccountId} categorized as {Category}",
+            "Card transaction {TransactionId} with card {CardId} on account {AccountId} categorized as {Category}",
             transaction.Id,
+            card.Id,
             account.Id,
             category);
 
-        return Result.Success(TransactionDto.FromEntity(transaction));
+        return Result.Success(TransactionDto.FromEntity(transaction, card.Last4));
     }
 }

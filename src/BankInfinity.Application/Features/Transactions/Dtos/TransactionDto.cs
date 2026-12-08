@@ -4,6 +4,7 @@ using BankInfinity.Domain.Enums;
 
 namespace BankInfinity.Application.Features.Transactions.Dtos;
 
+/// <summary><c>CardLast4</c> is set only for purchases paid with a card.</summary>
 public sealed record TransactionDto(
     Guid Id,
     Guid AccountId,
@@ -13,9 +14,10 @@ public sealed record TransactionDto(
     decimal BalanceAfter,
     string Description,
     ExpenseCategory Category,
-    DateTime CreatedAtUtc)
+    DateTime CreatedAtUtc,
+    string? CardLast4)
 {
-    public static TransactionDto FromEntity(Transaction transaction) =>
+    public static TransactionDto FromEntity(Transaction transaction, string? cardLast4 = null) =>
         new(
             transaction.Id,
             transaction.AccountId,
@@ -25,5 +27,6 @@ public sealed record TransactionDto(
             transaction.BalanceAfter.Amount,
             transaction.Description,
             transaction.Category,
-            transaction.CreatedAtUtc);
+            transaction.CreatedAtUtc,
+            cardLast4);
 }

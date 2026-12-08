@@ -105,6 +105,10 @@ export const ERROR_MESSAGE_REGISTRY: Record<string, ErrorMessageEntry> = {
     headline: 'Try again',
     body: "We couldn't issue the card just now. Please try again.",
   },
+  'card.not_usable': {
+    headline: 'Card unavailable',
+    body: 'This card is frozen, terminated or expired and cannot be used.',
+  },
   'user.not_found': {
     headline: 'User not found',
     body: "We couldn't find that user.",

@@ -56,7 +56,25 @@ public sealed class Account : AuditableEntity, IAggregateRoot
         return new Account(userId, Iban.Generate(), type, currency, overdraftLimit, appliedInterestRate);
     }
 
-    public Transaction Debit(Money amount, string description, Guid? transferGroupId, TransactionType type)
+    public Transaction Debit(Money amount, string description, Guid? transferGroupId, TransactionType type) =>
+        DebitCore(amount, description, transferGroupId, type, cardId: null);
+
+    /// <summary>
+    /// A purchase paid with <paramref name="card"/>. The card is checked before the account, so a
+    /// blocked card is reported as such even when the account is also unusable.
+    /// </summary>
+    public Transaction DebitByCard(Card card, Money amount, string merchantDescription, DateTime now)
+    {
+        if (card.AccountId != Id)
+            throw new DomainValidationException("A card can only pay from the account it is issued on.");
+
+        if (!card.IsUsable(now))
+            throw new CardNotUsableException(card.Id, card.Status);
+
+        return DebitCore(amount, merchantDescription, transferGroupId: null, TransactionType.CardPurchase, card.Id);
+    }
+
+    private Transaction DebitCore(Money amount, string description, Guid? transferGroupId, TransactionType type, Guid? cardId)
     {
         EnsureActive();
         EnsurePositiveAmount(amount);
@@ -69,7 +87,7 @@ public sealed class Account : AuditableEntity, IAggregateRoot
         Balance = projectedBalance;
         MarkUpdated();
 
-        return Transaction.Create(Id, type, amount, Balance, description, transferGroupId);
+        return Transaction.Create(Id, type, amount, Balance, description, transferGroupId, cardId);
     }
 
     public Transaction Credit(Money amount, string description, Guid? transferGroupId, TransactionType type)

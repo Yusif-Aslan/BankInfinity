@@ -11,6 +11,7 @@ namespace BankInfinity.Application.Features.Transactions.Queries.GetTransactionH
 public sealed class GetTransactionHistoryQueryHandler(
     IAccountRepository accountRepository,
     ITransactionRepository transactionRepository,
+    ICardRepository cardRepository,
     ICurrentUserService currentUser)
     : IQueryHandler<GetTransactionHistoryQuery, CursorPagedResult<TransactionDto>>
 {
@@ -40,7 +41,17 @@ public sealed class GetTransactionHistoryQueryHandler(
             .GetHistoryPageAsync(request.AccountId, cursorPosition, request.Cursor.NormalizedLimit, cancellationToken)
             .ConfigureAwait(false);
 
-        var dtos = items.Select(TransactionDto.FromEntity).ToList();
+        var cardIds = items.Where(t => t.CardId is not null).Select(t => t.CardId!.Value).Distinct().ToList();
+
+        var last4ByCardId = cardIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await cardRepository.GetLast4ByIdsAsync(cardIds, cancellationToken).ConfigureAwait(false);
+
+        var dtos = items
+            .Select(t => TransactionDto.FromEntity(
+                t,
+                t.CardId is { } cardId ? last4ByCardId.GetValueOrDefault(cardId) : null))
+            .ToList();
 
         string? nextCursor = null;
 

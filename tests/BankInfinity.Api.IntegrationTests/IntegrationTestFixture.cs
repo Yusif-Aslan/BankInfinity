@@ -186,7 +186,15 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
     /// <summary>Seeds an Active user directly (bypassing registration) then logs in through the
     /// real endpoint, so the returned client carries real cookies and the caller gets a matching
     /// CSRF token for subsequent state-changing requests.</summary>
-    public async Task<AuthenticatedClient> CreateAuthenticatedClientAsync(string email, string password)
+    public Task<AuthenticatedClient> CreateAuthenticatedClientAsync(string email, string password) =>
+        CreateAuthenticatedClientAsync(this, email, password);
+
+    /// <summary>Same as the overload above, but logs in through <paramref name="host"/> — a host
+    /// derived with <c>WithWebHostBuilder</c> that shares this fixture's database.</summary>
+    public async Task<AuthenticatedClient> CreateAuthenticatedClientAsync(
+        WebApplicationFactory<Program> host,
+        string email,
+        string password)
     {
         Guid userId;
 
@@ -204,7 +212,7 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
             userId = user.Id;
         }
 
-        var client = CreateClient();
+        var client = host.CreateClient();
 
         // The pre-login CSRF token is bound to the anonymous identity by ASP.NET Core's
         // antiforgery system, so it stops validating the instant this client authenticates —

@@ -78,6 +78,23 @@ public class CardTests
         card.IsUsable(beforeExpiry).Should().BeFalse();
     }
 
+    [Fact]
+    public void CanBeRevealed_WhenActiveOrFrozen_ButNotWhenTerminatedOrExpired()
+    {
+        var card = IssueCard();
+        var beforeExpiry = new DateTime(2028, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+        var afterExpiry = new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        card.CanBeRevealed(beforeExpiry).Should().BeTrue();
+        card.CanBeRevealed(afterExpiry).Should().BeFalse();
+
+        card.Freeze();
+        card.CanBeRevealed(beforeExpiry).Should().BeTrue();
+
+        card.Terminate(beforeExpiry);
+        card.CanBeRevealed(beforeExpiry).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(AccountStatus.Frozen)]
     [InlineData(AccountStatus.Closed)]

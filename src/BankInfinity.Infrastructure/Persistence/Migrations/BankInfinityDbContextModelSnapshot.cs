@@ -168,6 +168,37 @@ namespace BankInfinity.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BankInfinity.Domain.Entities.CardAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CardId", "OccurredAtUtc");
+
+                    b.ToTable("CardAuditEvents", (string)null);
+                });
+
             modelBuilder.Entity("BankInfinity.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -231,6 +262,9 @@ namespace BankInfinity.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CardId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -292,6 +326,8 @@ namespace BankInfinity.Infrastructure.Persistence.Migrations
                         });
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CardId");
 
                     b.HasIndex("TransferGroupId");
 
@@ -433,6 +469,23 @@ namespace BankInfinity.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Iban")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BankInfinity.Domain.Entities.CardAuditEvent", b =>
+                {
+                    b.HasOne("BankInfinity.Domain.Entities.Card", null)
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BankInfinity.Domain.Entities.Transaction", b =>
+                {
+                    b.HasOne("BankInfinity.Domain.Entities.Card", null)
+                        .WithMany()
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("BankInfinity.Domain.Entities.User", b =>

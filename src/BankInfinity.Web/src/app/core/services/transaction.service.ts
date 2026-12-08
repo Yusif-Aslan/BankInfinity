@@ -26,11 +26,10 @@ export class TransactionService {
   }
 
   createCardTransaction(
-    accountId: string,
     request: CreateCardTransactionRequest,
     idempotencyKey: string,
   ): Observable<TransactionDto> {
-    return this.http.post<TransactionDto>(this.accountUrl(accountId), request, {
+    return this.http.post<TransactionDto>(`${environment.apiBaseUrl}/transactions`, request, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
   }
