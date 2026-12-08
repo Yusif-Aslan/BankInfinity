@@ -85,6 +85,26 @@ export const ERROR_MESSAGE_REGISTRY: Record<string, ErrorMessageEntry> = {
     headline: 'Transfer rejected',
     body: 'This transfer could not be completed.',
   },
+  'card.not_found': {
+    headline: 'Card not found',
+    body: "We couldn't find that card.",
+  },
+  'card.not_owned': {
+    headline: 'Card unavailable',
+    body: "That card doesn't belong to you.",
+  },
+  'card.limit_reached': {
+    headline: 'Card limit reached',
+    body: 'This account already has the maximum number of cards. Terminate one to issue a new card.',
+  },
+  'card.invalid_state': {
+    headline: 'Action unavailable',
+    body: "This card's status doesn't allow that action.",
+  },
+  'card.issue_conflict': {
+    headline: 'Try again',
+    body: "We couldn't issue the card just now. Please try again.",
+  },
   'user.not_found': {
     headline: 'User not found',
     body: "We couldn't find that user.",

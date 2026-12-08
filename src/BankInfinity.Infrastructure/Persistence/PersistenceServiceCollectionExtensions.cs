@@ -32,6 +32,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<ICardRepository, CardRepository>();
 
         // Stateless — hold only the shared data source, never the request-scoped DbContext,
         // so every call runs on its own independent connection.

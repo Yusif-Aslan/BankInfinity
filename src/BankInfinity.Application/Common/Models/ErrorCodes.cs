@@ -53,6 +53,15 @@ public static class ErrorCodes
         public const string InvalidResetToken = "user.invalid_reset_token";
     }
 
+    public static class Card
+    {
+        public const string NotFound = "card.not_found";
+        public const string NotOwned = "card.not_owned";
+        public const string LimitReached = "card.limit_reached";
+        public const string InvalidState = "card.invalid_state";
+        public const string IssueConflict = "card.issue_conflict";
+    }
+
     public static class Ai
     {
         public const string AssistantUnavailable = "ai.assistant_unavailable";

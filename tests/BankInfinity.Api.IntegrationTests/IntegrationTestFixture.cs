@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using BankInfinity.Api.IntegrationTests.TestSupport;
 using BankInfinity.Application.Common.Constants;
@@ -123,6 +124,12 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
         SetEnvironmentVariable("Groq__ApiKey", "integration-test-key");
         SetEnvironmentVariable("Email__SmtpHost", "smtp.integration-test.local");
         SetEnvironmentVariable("Frontend__BaseUrl", "http://localhost:4200");
+
+        // Fresh card key material per run, so no test depends on a committed key.
+        SetEnvironmentVariable("Cards__ActivePanKeyId", "it1");
+        SetEnvironmentVariable("Cards__PanEncryptionKeys__it1", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+        SetEnvironmentVariable("Cards__PanHashKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+        SetEnvironmentVariable("Cards__CvvKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
 
         // Every test shares one host and, without forwarded headers, one client address — real
         // limits would throttle unrelated tests. RateLimitingTests lower a limit on their own host.

@@ -30,6 +30,16 @@ export enum AccountStatus {
   Closed = 2,
 }
 
+export enum CardStatus {
+  Active = 0,
+  Frozen = 1,
+  Terminated = 2,
+}
+
+export enum CardKind {
+  Virtual = 0,
+}
+
 export enum TransactionType {
   Deposit = 0,
   Withdrawal = 1,

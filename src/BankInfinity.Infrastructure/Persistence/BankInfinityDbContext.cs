@@ -16,6 +16,8 @@ public sealed class BankInfinityDbContext(DbContextOptions<BankInfinityDbContext
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<Card> Cards => Set<Card>();
+
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
