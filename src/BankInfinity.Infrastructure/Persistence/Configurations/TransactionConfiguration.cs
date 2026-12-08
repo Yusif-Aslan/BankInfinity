@@ -31,6 +31,7 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
 
         builder.Property(t => t.Description).HasMaxLength(280).IsRequired();
         builder.Property(t => t.TransferGroupId);
+        builder.Property(t => t.CardId);
         builder.Property(t => t.Category).HasConversion<string>().HasMaxLength(30).IsRequired();
 
         builder.Property(t => t.CreatedAtUtc).IsRequired();
@@ -46,6 +47,15 @@ public sealed class TransactionConfiguration : IEntityTypeConfiguration<Transact
             .HasDatabaseName("IX_Transactions_AccountId_CreatedAtUtc_Id");
 
         builder.HasIndex(t => t.TransferGroupId);
+
+        // Restrict: a card that has paid for something is part of the ledger and is terminated,
+        // never deleted.
+        builder.HasOne<Card>()
+            .WithMany()
+            .HasForeignKey(t => t.CardId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(t => t.CardId);
 
         builder.Ignore(t => t.DomainEvents);
     }

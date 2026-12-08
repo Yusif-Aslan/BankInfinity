@@ -5,6 +5,7 @@ using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Interfaces.System;
 using BankInfinity.Application.Common.Models;
+using BankInfinity.Domain.Entities;
 using BankInfinity.Domain.Enums;
 using BankInfinity.Domain.Exceptions;
 
@@ -13,6 +14,7 @@ namespace BankInfinity.Application.Features.Accounts.Commands.CloseAccount;
 public sealed class CloseAccountCommandHandler(
     IAccountRepository accountRepository,
     ICardRepository cardRepository,
+    ICardAuditEventRepository cardAuditEventRepository,
     ICurrentUserService currentUser,
     IDateTimeProvider clock)
     : ICommandHandler<CloseAccountCommand>
@@ -38,11 +40,11 @@ public sealed class CloseAccountCommandHandler(
             .GetNonTerminatedByAccountIdAsync(account.Id, cancellationToken)
             .ConfigureAwait(false);
 
+        var now = clock.UtcNow;
+
         try
         {
             account.Close();
-
-            var now = clock.UtcNow;
 
             foreach (var card in cards)
                 card.Terminate(now);
@@ -55,7 +57,12 @@ public sealed class CloseAccountCommandHandler(
         accountRepository.Update(account);
 
         foreach (var card in cards)
+        {
             cardRepository.Update(card);
+            await cardAuditEventRepository
+                .AddAsync(CardAuditEvent.Record(card.Id, callerId, CardAuditAction.Terminated, request.IpAddress, now), cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         return Result.Success();
     }

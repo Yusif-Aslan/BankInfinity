@@ -3,4 +3,4 @@ using BankInfinity.Application.Common.Abstractions;
 
 namespace BankInfinity.Application.Features.Accounts.Commands.CloseAccount;
 
-public sealed record CloseAccountCommand(Guid AccountId) : ICommand, ITransactionalCommand;
+public sealed record CloseAccountCommand(Guid AccountId, string? IpAddress) : ICommand, ITransactionalCommand;

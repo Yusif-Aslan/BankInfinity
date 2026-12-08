@@ -18,6 +18,8 @@ public sealed class BankInfinityDbContext(DbContextOptions<BankInfinityDbContext
 
     public DbSet<Card> Cards => Set<Card>();
 
+    public DbSet<CardAuditEvent> CardAuditEvents => Set<CardAuditEvent>();
+
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

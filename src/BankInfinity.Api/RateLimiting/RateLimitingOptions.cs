@@ -57,6 +57,12 @@ public sealed class RateLimitingOptions
     public TimeSpan AssistantWindow { get; init; } = TimeSpan.FromMinutes(1);
 
     [Range(1, int.MaxValue)]
+    public int CardRevealPermitLimit { get; init; } = 5;
+
+    [Range(typeof(TimeSpan), MinWindow, MaxWindow)]
+    public TimeSpan CardRevealWindow { get; init; } = TimeSpan.FromHours(1);
+
+    [Range(1, int.MaxValue)]
     public int GlobalTokenLimit { get; init; } = 100;
 
     [Range(1, int.MaxValue)]

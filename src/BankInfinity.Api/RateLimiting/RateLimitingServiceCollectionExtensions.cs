@@ -50,6 +50,11 @@ public static class RateLimitingServiceCollectionExtensions
             options.AddPolicy(RateLimitPolicies.Assistant, context =>
                 FixedWindowPerUser(context, "assistant", o => (o.AssistantPermitLimit, o.AssistantWindow)));
 
+            // Every attempt spends the budget, wrong passwords included, so the step-up password
+            // cannot be guessed through this endpoint faster than the window allows.
+            options.AddPolicy(RateLimitPolicies.CardReveal, context =>
+                FixedWindowPerUser(context, "card-reveal", o => (o.CardRevealPermitLimit, o.CardRevealWindow)));
+
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(GlobalPartition);
         });
 

@@ -60,6 +60,7 @@ public static class ErrorCodes
         public const string LimitReached = "card.limit_reached";
         public const string InvalidState = "card.invalid_state";
         public const string IssueConflict = "card.issue_conflict";
+        public const string NotUsable = "card.not_usable";
     }
 
     public static class Ai

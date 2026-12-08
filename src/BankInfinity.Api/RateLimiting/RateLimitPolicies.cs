@@ -9,4 +9,5 @@ public static class RateLimitPolicies
     public const string EmailVerification = "email-verification";
     public const string Lookup = "lookup";
     public const string Assistant = "assistant";
+    public const string CardReveal = "card-reveal";
 }

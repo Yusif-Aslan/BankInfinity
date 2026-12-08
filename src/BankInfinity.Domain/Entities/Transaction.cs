@@ -20,7 +20,8 @@ public sealed class Transaction : AuditableEntity, IAggregateRoot
         Money amount,
         Money balanceAfter,
         string description,
-        Guid? transferGroupId)
+        Guid? transferGroupId,
+        Guid? cardId)
     {
         AccountId = accountId;
         Type = type;
@@ -28,6 +29,7 @@ public sealed class Transaction : AuditableEntity, IAggregateRoot
         BalanceAfter = balanceAfter;
         Description = description;
         TransferGroupId = transferGroupId;
+        CardId = cardId;
         Category = ExpenseCategory.Uncategorized;
     }
 
@@ -43,6 +45,9 @@ public sealed class Transaction : AuditableEntity, IAggregateRoot
 
     public Guid? TransferGroupId { get; private set; }
 
+    /// <summary>The card a purchase was paid with; null for every other kind of entry.</summary>
+    public Guid? CardId { get; private set; }
+
     public ExpenseCategory Category { get; private set; }
 
     internal static Transaction Create(
@@ -51,8 +56,9 @@ public sealed class Transaction : AuditableEntity, IAggregateRoot
         Money amount,
         Money balanceAfter,
         string description,
-        Guid? transferGroupId) =>
-        new(accountId, type, amount, balanceAfter, description, transferGroupId);
+        Guid? transferGroupId,
+        Guid? cardId = null) =>
+        new(accountId, type, amount, balanceAfter, description, transferGroupId, cardId);
 
     /// <summary>Set synchronously by the deterministic rule-based categorizer at creation time.</summary>
     public void ApplyCategory(ExpenseCategory category) => Category = category;

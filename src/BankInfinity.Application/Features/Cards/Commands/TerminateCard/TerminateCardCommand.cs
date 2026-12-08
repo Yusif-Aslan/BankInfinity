@@ -3,4 +3,4 @@ using BankInfinity.Application.Common.Abstractions;
 
 namespace BankInfinity.Application.Features.Cards.Commands.TerminateCard;
 
-public sealed record TerminateCardCommand(Guid CardId) : ICommand, ITransactionalCommand;
+public sealed record TerminateCardCommand(Guid CardId, string? IpAddress) : ICommand, ITransactionalCommand;

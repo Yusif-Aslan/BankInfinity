@@ -48,7 +48,8 @@ public sealed class AccountsController(ISender sender) : ControllerBase
     [HttpPost("{accountId:guid}/close")]
     public async Task<IActionResult> Close(Guid accountId, CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CloseAccountCommand(accountId), cancellationToken).ConfigureAwait(false);
+        var command = new CloseAccountCommand(accountId, HttpContext.Connection.RemoteIpAddress?.ToString());
+        var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
         return result.ToActionResult();
     }
 

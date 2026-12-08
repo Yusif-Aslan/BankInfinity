@@ -9,7 +9,7 @@ public sealed class CreateCardTransactionCommandValidator : AbstractValidator<Cr
 
     public CreateCardTransactionCommandValidator()
     {
-        RuleFor(x => x.AccountId).NotEmpty();
+        RuleFor(x => x.CardId).NotEmpty();
 
         RuleFor(x => x.Amount)
             .GreaterThan(0m).WithMessage("Amount must be strictly greater than zero.")

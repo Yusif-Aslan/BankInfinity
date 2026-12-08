@@ -45,6 +45,9 @@ public static class DomainExceptionExtensions
         InvalidCardStateTransitionException e =>
             Error.Conflict(ErrorCodes.Card.InvalidState, e.Message),
 
+        CardNotUsableException e =>
+            Error.Conflict(ErrorCodes.Card.NotUsable, e.Message),
+
         InterestNotApplicableException e =>
             Error.Validation(ErrorCodes.Common.Validation, e.Message),
 

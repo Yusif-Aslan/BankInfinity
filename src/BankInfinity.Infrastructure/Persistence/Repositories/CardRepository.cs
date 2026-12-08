@@ -44,4 +44,13 @@ public sealed class CardRepository(BankInfinityDbContext dbContext) : ICardRepos
         await dbContext.Cards
             .AnyAsync(c => c.PanHash == panHash, cancellationToken)
             .ConfigureAwait(false);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetLast4ByIdsAsync(
+        IReadOnlyCollection<Guid> cardIds,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Cards
+            .AsNoTracking()
+            .Where(c => cardIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Last4, cancellationToken)
+            .ConfigureAwait(false);
 }

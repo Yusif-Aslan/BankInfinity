@@ -3,14 +3,19 @@ using BankInfinity.Application.Common.Abstractions;
 using BankInfinity.Application.Common.Extensions;
 using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
+using BankInfinity.Application.Common.Interfaces.System;
 using BankInfinity.Application.Common.Models;
+using BankInfinity.Domain.Entities;
+using BankInfinity.Domain.Enums;
 using BankInfinity.Domain.Exceptions;
 
 namespace BankInfinity.Application.Features.Cards.Commands.UnfreezeCard;
 
 public sealed class UnfreezeCardCommandHandler(
     ICardRepository cardRepository,
-    ICurrentUserService currentUser)
+    ICardAuditEventRepository cardAuditEventRepository,
+    ICurrentUserService currentUser,
+    IDateTimeProvider clock)
     : ICommandHandler<UnfreezeCardCommand>
 {
     public async Task<Result> Handle(UnfreezeCardCommand request, CancellationToken cancellationToken)
@@ -36,6 +41,9 @@ public sealed class UnfreezeCardCommandHandler(
         }
 
         cardRepository.Update(card);
+        await cardAuditEventRepository
+            .AddAsync(CardAuditEvent.Record(card.Id, callerId, CardAuditAction.Unfrozen, request.IpAddress, clock.UtcNow), cancellationToken)
+            .ConfigureAwait(false);
 
         return Result.Success();
     }

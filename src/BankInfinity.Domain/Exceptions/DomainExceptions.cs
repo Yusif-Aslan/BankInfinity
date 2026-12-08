@@ -65,6 +65,13 @@ public sealed class InvalidCardStateTransitionException(CardStatus from, CardSta
     public CardStatus To { get; } = to;
 }
 
+public sealed class CardNotUsableException(Guid cardId, CardStatus status)
+    : DomainException($"Card {cardId} is {status} or expired and cannot be used.")
+{
+    public Guid CardId { get; } = cardId;
+    public CardStatus Status { get; } = status;
+}
+
 public sealed class InvalidEmailAddressException(string email)
     : DomainException($"'{email}' is not a valid email address.")
 {

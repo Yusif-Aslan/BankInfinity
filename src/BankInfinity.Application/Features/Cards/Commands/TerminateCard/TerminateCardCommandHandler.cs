@@ -5,12 +5,15 @@ using BankInfinity.Application.Common.Interfaces.Identity;
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Application.Common.Interfaces.System;
 using BankInfinity.Application.Common.Models;
+using BankInfinity.Domain.Entities;
+using BankInfinity.Domain.Enums;
 using BankInfinity.Domain.Exceptions;
 
 namespace BankInfinity.Application.Features.Cards.Commands.TerminateCard;
 
 public sealed class TerminateCardCommandHandler(
     ICardRepository cardRepository,
+    ICardAuditEventRepository cardAuditEventRepository,
     ICurrentUserService currentUser,
     IDateTimeProvider clock)
     : ICommandHandler<TerminateCardCommand>
@@ -28,9 +31,11 @@ public sealed class TerminateCardCommandHandler(
         if (card.UserId != callerId)
             return Result.Failure(Error.Forbidden(ErrorCodes.Card.NotOwned, "You do not own this card."));
 
+        var now = clock.UtcNow;
+
         try
         {
-            card.Terminate(clock.UtcNow);
+            card.Terminate(now);
         }
         catch (DomainException domainException)
         {
@@ -38,6 +43,9 @@ public sealed class TerminateCardCommandHandler(
         }
 
         cardRepository.Update(card);
+        await cardAuditEventRepository
+            .AddAsync(CardAuditEvent.Record(card.Id, callerId, CardAuditAction.Terminated, request.IpAddress, now), cancellationToken)
+            .ConfigureAwait(false);
 
         return Result.Success();
     }

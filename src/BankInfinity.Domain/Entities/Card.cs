@@ -89,6 +89,9 @@ public sealed class Card : AuditableEntity, IAggregateRoot
 
     public bool IsUsable(DateTime now) => Status == CardStatus.Active && !IsExpired(now);
 
+    /// <summary>A frozen card can still be revealed: freezing stops payments, not the holder seeing the card.</summary>
+    public bool CanBeRevealed(DateTime now) => Status != CardStatus.Terminated && !IsExpired(now);
+
     public void Freeze()
     {
         if (Status != CardStatus.Active)

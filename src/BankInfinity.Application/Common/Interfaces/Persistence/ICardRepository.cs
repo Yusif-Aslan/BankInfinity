@@ -13,4 +13,9 @@ public interface ICardRepository : IRepository<Card>
     Task<int> CountNonTerminatedByAccountIdAsync(Guid accountId, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsByPanHashAsync(byte[] panHash, CancellationToken cancellationToken = default);
+
+    /// <summary>Last four digits keyed by card id; ids with no card are absent from the result.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetLast4ByIdsAsync(
+        IReadOnlyCollection<Guid> cardIds,
+        CancellationToken cancellationToken = default);
 }

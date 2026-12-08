@@ -15,22 +15,21 @@ namespace BankInfinity.Api.Controllers;
 [Authorize]
 public sealed class TransactionsController(ISender sender) : ControllerBase
 {
-    [HttpPost]
+    [HttpPost("/api/transactions")]
     public async Task<IActionResult> Create(
-        Guid accountId,
         [FromBody] CreateCardTransactionRequest request,
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
         CancellationToken cancellationToken)
     {
         var command = new CreateCardTransactionCommand(
-            accountId,
+            request.CardId,
             request.Amount,
             request.Description,
             idempotencyKey ?? string.Empty);
 
         var result = await sender.Send(command, cancellationToken).ConfigureAwait(false);
 
-        return result.ToActionResult();
+        return result.ToCreatedResult(nameof(GetHistory), new { accountId = result.Value?.AccountId });
     }
 
     [HttpGet]
