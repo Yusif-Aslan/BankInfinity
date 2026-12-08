@@ -51,6 +51,20 @@ public sealed class InvalidAccountStateTransitionException(AccountStatus from, A
 
 public sealed class InterestNotApplicableException(string reason) : DomainException(reason);
 
+public sealed class CardLimitReachedException(Guid accountId, int limit)
+    : DomainException($"Account {accountId} already has the maximum of {limit} cards.")
+{
+    public Guid AccountId { get; } = accountId;
+    public int Limit { get; } = limit;
+}
+
+public sealed class InvalidCardStateTransitionException(CardStatus from, CardStatus to)
+    : DomainException($"Cannot transition a card from {from} to {to}.")
+{
+    public CardStatus From { get; } = from;
+    public CardStatus To { get; } = to;
+}
+
 public sealed class InvalidEmailAddressException(string email)
     : DomainException($"'{email}' is not a valid email address.")
 {
