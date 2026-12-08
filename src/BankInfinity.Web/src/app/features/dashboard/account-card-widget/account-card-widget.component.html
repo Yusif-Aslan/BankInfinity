@@ -59,6 +59,23 @@
     </p>
     <app-balance-visibility-toggle />
   </div>
+
+  <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+    <button
+      type="button"
+      class="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-xs font-medium text-white/85 transition-colors hover:bg-black/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black/25"
+      data-testid="issue-card-button"
+      [disabled]="issueBlockedReason() !== null || issuing()"
+      [attr.aria-describedby]="issueBlockedReason() ? issueReasonId() : null"
+      (click)="issueCard()"
+    >
+      <svg lucideCreditCard class="h-3.5 w-3.5"></svg>
+      {{ issuing() ? 'Issuing…' : 'Issue card' }}
+    </button>
+    @if (issueBlockedReason(); as reason) {
+      <span class="text-xs text-white/70" [id]="issueReasonId()" data-testid="issue-card-reason">{{ reason }}</span>
+    }
+  </div>
 </div>
 
 <app-freeze-account-confirm
