@@ -1,4 +1,4 @@
-import { ExpenseCategory, TransactionType, UserRole, UserStatus } from './enums';
+import { CardStatus, ExpenseCategory, TransactionType, UserRole, UserStatus } from './enums';
 
 export interface EnumDisplayMeta {
   label: string;
@@ -54,4 +54,10 @@ export const USER_STATUS_DISPLAY: Record<UserStatus, { label: string; colorClass
   [UserStatus.Active]: { label: 'Active', colorClass: 'text-emerald-400 bg-emerald-400/10' },
   [UserStatus.Suspended]: { label: 'Suspended', colorClass: 'text-red-400 bg-red-400/10' },
   [UserStatus.Closed]: { label: 'Closed', colorClass: 'text-slate-400 bg-slate-400/10' },
+};
+
+export const CARD_STATUS_DISPLAY: Record<CardStatus, { label: string; colorClass: string }> = {
+  [CardStatus.Active]: { label: 'Active', colorClass: 'text-emerald-300 bg-black/30' },
+  [CardStatus.Frozen]: { label: 'Frozen', colorClass: 'text-sky-300 bg-black/30' },
+  [CardStatus.Terminated]: { label: 'Terminated', colorClass: 'text-slate-300 bg-black/30' },
 };
