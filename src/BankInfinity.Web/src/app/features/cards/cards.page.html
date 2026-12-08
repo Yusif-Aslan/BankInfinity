@@ -1,0 +1,52 @@
+<div class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 p-6">
+  <app-glass-card padding="lg" class="flex items-center justify-between gap-4">
+    <div>
+      <p class="text-sm text-[var(--text-secondary)]">Virtual cards</p>
+      <h1 class="text-xl font-semibold text-[var(--text-primary)]">Your cards</h1>
+    </div>
+    <a
+      routerLink="/dashboard"
+      class="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--glass-border)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+    >
+      <svg lucideArrowLeft class="h-4 w-4"></svg>
+      Dashboard
+    </a>
+  </app-glass-card>
+
+  @if (cardsStore.loading() && cardsStore.cards().length === 0) {
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-skeleton class="aspect-[85.6/54]" />
+      <app-skeleton class="aspect-[85.6/54]" />
+    </div>
+  } @else if (!cardsStore.loaded()) {
+    <app-glass-card padding="lg" class="flex items-center justify-between gap-3">
+      <p class="text-sm text-[var(--danger)]">Couldn't load your cards.</p>
+      <button
+        type="button"
+        class="shrink-0 rounded-[var(--radius-control)] border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        (click)="loadCards()"
+      >
+        Try again
+      </button>
+    </app-glass-card>
+  } @else if (groups().length === 0) {
+    <app-glass-card padding="lg" class="block text-center text-sm text-[var(--text-secondary)]">
+      You don't have any cards yet. Issue one from an account on your dashboard.
+    </app-glass-card>
+  } @else {
+    @for (group of groups(); track group.accountId) {
+      <app-glass-card padding="lg" class="block">
+        <h2 class="mb-4 font-mono text-sm text-[var(--text-secondary)]">
+          {{ formatIban(group.iban) }}@if (group.currency !== null) {
+            · {{ currencyCode(group.currency) }}
+          }
+        </h2>
+        <div class="grid gap-6 sm:grid-cols-2">
+          @for (card of group.cards; track card.id) {
+            <app-card-item [card]="card" />
+          }
+        </div>
+      </app-glass-card>
+    }
+  }
+</div>

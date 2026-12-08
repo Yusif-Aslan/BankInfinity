@@ -74,6 +74,11 @@
               <p class="truncate text-sm font-medium text-[var(--text-primary)]">{{ transaction.description }}</p>
               <div class="mt-1 flex items-center gap-2">
                 <app-category-badge [category]="transaction.category" />
+                @if (transaction.cardLast4) {
+                  <span class="font-mono text-xs text-[var(--text-secondary)]">
+                    •••• {{ transaction.cardLast4 }}
+                  </span>
+                }
                 <span class="text-xs text-[var(--text-muted)]">
                   {{ transaction.createdAtUtc | date: 'MMM d, y, h:mm a' }}
                 </span>

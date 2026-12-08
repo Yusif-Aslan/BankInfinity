@@ -1,0 +1,141 @@
+<app-modal [open]="open()" title="Card details" (closed)="close()">
+  @if (revealed()) {
+    <div class="space-y-3">
+      <div class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+        <span>Details hide automatically</span>
+        <span class="font-mono font-semibold text-[var(--text-primary)]" data-testid="reveal-countdown" aria-live="polite">
+          {{ secondsLeft() }}s
+        </span>
+      </div>
+      <div class="h-1 overflow-hidden rounded-full bg-white/10">
+        <div
+          class="h-full rounded-full bg-[var(--accent-cyber-blue)] transition-[width] duration-1000 ease-linear"
+          [style.width.%]="countdownPercent()"
+        ></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2">
+        <div class="min-w-0">
+          <p class="text-xs text-[var(--text-muted)]">Card number</p>
+          <p class="font-mono text-base tracking-widest text-[var(--text-primary)]" data-testid="reveal-pan">{{ formattedPan() }}</p>
+        </div>
+        <button
+          type="button"
+          class="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/25 px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+          aria-label="Copy card number"
+          (click)="copy('pan')"
+        >
+          @if (copiedField() === 'pan') {
+            <svg lucideCheck class="h-3 w-3"></svg> Copied
+          } @else {
+            <svg lucideCopy class="h-3 w-3"></svg> Copy
+          }
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2">
+          <div>
+            <p class="text-xs text-[var(--text-muted)]">CVV</p>
+            <p class="font-mono text-base tracking-widest text-[var(--text-primary)]" data-testid="reveal-cvv">{{ revealed()!.cvv }}</p>
+          </div>
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/25 px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            aria-label="Copy CVV"
+            (click)="copy('cvv')"
+          >
+            @if (copiedField() === 'cvv') {
+              <svg lucideCheck class="h-3 w-3"></svg>
+            } @else {
+              <svg lucideCopy class="h-3 w-3"></svg>
+            }
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2">
+          <div>
+            <p class="text-xs text-[var(--text-muted)]">Expiry</p>
+            <p class="font-mono text-base tracking-widest text-[var(--text-primary)]">{{ formattedExpiry() }}</p>
+          </div>
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/25 px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+            aria-label="Copy expiry date"
+            (click)="copy('expiry')"
+          >
+            @if (copiedField() === 'expiry') {
+              <svg lucideCheck class="h-3 w-3"></svg>
+            } @else {
+              <svg lucideCopy class="h-3 w-3"></svg>
+            }
+          </button>
+        </div>
+      </div>
+
+      @if (errorMessage(); as message) {
+        <p class="text-sm text-[var(--danger)]">{{ message }}</p>
+      }
+
+      <div class="flex justify-end pt-2">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--glass-border)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+          (click)="close()"
+        >
+          <svg lucideEyeOff class="h-4 w-4"></svg>
+          Hide now
+        </button>
+      </div>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <p class="text-sm text-[var(--text-secondary)]">
+        Enter your password to show the full number and CVV of card
+        <span class="font-mono text-[var(--text-primary)]">{{ maskedNumber() }}</span>. They hide again after
+        {{ visibleSeconds }} seconds.
+      </p>
+
+      <div>
+        <label for="reveal-password" class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Password</label>
+        <input
+          id="reveal-password"
+          type="password"
+          autocomplete="current-password"
+          formControlName="password"
+          class="w-full rounded-[var(--radius-control)] border border-[var(--glass-border)] bg-white/5 px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent-cyber-blue)]"
+        />
+        @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+          <p class="mt-1 text-xs text-[var(--danger)]">Enter your password.</p>
+        }
+      </div>
+
+      @if (errorMessage(); as message) {
+        <div
+          class="rounded-[var(--radius-control)] border border-[var(--danger)]/30 bg-[var(--danger)]/10 px-3 py-2 text-sm text-[var(--danger)]"
+          role="alert"
+          data-testid="reveal-error"
+        >
+          {{ message }}
+        </div>
+      }
+
+      <div class="flex justify-end gap-3">
+        <button
+          type="button"
+          class="rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          (click)="close()"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="rounded-[var(--radius-control)] bg-[var(--accent-violet-strong)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="submitting()"
+        >
+          {{ submitting() ? 'Checking…' : 'Show details' }}
+        </button>
+      </div>
+    </form>
+  }
+</app-modal>

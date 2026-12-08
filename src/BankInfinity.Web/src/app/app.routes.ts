@@ -42,6 +42,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
   },
   {
+    path: 'cards',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/cards/cards.page').then((m) => m.CardsPage),
+  },
+  {
     path: 'admin',
     canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/user-list.page').then((m) => m.UserListPage),

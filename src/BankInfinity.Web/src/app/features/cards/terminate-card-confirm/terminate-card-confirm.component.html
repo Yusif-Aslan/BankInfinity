@@ -1,0 +1,26 @@
+<app-modal [open]="open()" title="Terminate card" (closed)="cancel()">
+  <p class="text-sm text-[var(--text-secondary)]">
+    Terminating a card is <span class="font-semibold text-[var(--text-primary)]">irreversible</span>. It stops working
+    immediately, its details can no longer be shown, and it cannot be reactivated. The linked account and its balance
+    are not affected.
+  </p>
+  <p class="mt-3 font-mono text-sm font-medium text-[var(--text-primary)]">{{ maskedNumber() }}</p>
+
+  <div class="mt-6 flex justify-end gap-3">
+    <button
+      type="button"
+      class="rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+      (click)="cancel()"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      class="rounded-[var(--radius-control)] bg-[var(--danger)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+      [disabled]="terminating()"
+      (click)="confirmTerminate()"
+    >
+      {{ terminating() ? 'Terminating…' : 'Terminate card' }}
+    </button>
+  </div>
+</app-modal>
