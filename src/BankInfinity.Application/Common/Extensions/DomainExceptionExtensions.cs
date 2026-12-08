@@ -39,6 +39,12 @@ public static class DomainExceptionExtensions
         InvalidIbanException e =>
             Error.Validation(ErrorCodes.Account.NotFound, e.Message),
 
+        CardLimitReachedException e =>
+            Error.Conflict(ErrorCodes.Card.LimitReached, e.Message),
+
+        InvalidCardStateTransitionException e =>
+            Error.Conflict(ErrorCodes.Card.InvalidState, e.Message),
+
         InterestNotApplicableException e =>
             Error.Validation(ErrorCodes.Common.Validation, e.Message),
 

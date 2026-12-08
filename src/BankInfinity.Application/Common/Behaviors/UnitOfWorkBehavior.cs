@@ -28,7 +28,10 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>(
     {
         ["IX_Accounts_UserId_Type_Currency_Open"] = Error.Conflict(
             ErrorCodes.Account.AlreadyExists,
-            "You already have an open account of this type and currency.")
+            "You already have an open account of this type and currency."),
+        ["IX_Cards_PanHash"] = Error.Conflict(
+            ErrorCodes.Card.IssueConflict,
+            "The card could not be issued. Please try again.")
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public async Task<TResponse> Handle(
