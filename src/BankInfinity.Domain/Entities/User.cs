@@ -14,13 +14,20 @@ public sealed class User : AuditableEntity, IAggregateRoot
 
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
-    private User(string fullName, EmailAddress email, string passwordHash, string termsVersion, DateTime termsAcceptedAtUtc)
+    private User(
+        string fullName,
+        EmailAddress email,
+        string passwordHash,
+        UserRole role,
+        UserStatus status,
+        string termsVersion,
+        DateTime termsAcceptedAtUtc)
     {
         FullName = fullName;
         Email = email;
         PasswordHash = passwordHash;
-        Role = UserRole.Customer;
-        Status = UserStatus.PendingEmailVerification;
+        Role = role;
+        Status = status;
         TermsVersion = termsVersion;
         TermsAcceptedAtUtc = termsAcceptedAtUtc;
     }
@@ -49,6 +56,28 @@ public sealed class User : AuditableEntity, IAggregateRoot
         EmailAddress email,
         string passwordHash,
         string termsVersion,
+        DateTime termsAcceptedAtUtc) =>
+        Create(fullName, email, passwordHash, UserRole.Customer, UserStatus.PendingEmailVerification, termsVersion, termsAcceptedAtUtc);
+
+    /// <summary>
+    /// An administrator provisioned by the operator rather than through self-registration: the
+    /// operator vouches for the address and the identity, so onboarding starts complete.
+    /// </summary>
+    public static User CreateAdministrator(
+        string fullName,
+        EmailAddress email,
+        string passwordHash,
+        string termsVersion,
+        DateTime termsAcceptedAtUtc) =>
+        Create(fullName, email, passwordHash, UserRole.Admin, UserStatus.Active, termsVersion, termsAcceptedAtUtc);
+
+    private static User Create(
+        string fullName,
+        EmailAddress email,
+        string passwordHash,
+        UserRole role,
+        UserStatus status,
+        string termsVersion,
         DateTime termsAcceptedAtUtc)
     {
         if (string.IsNullOrWhiteSpace(fullName))
@@ -63,7 +92,7 @@ public sealed class User : AuditableEntity, IAggregateRoot
         if (termsAcceptedAtUtc == default)
             throw new DomainValidationException("The terms acceptance time is required.");
 
-        return new User(fullName.Trim(), email, passwordHash, termsVersion.Trim(), termsAcceptedAtUtc);
+        return new User(fullName.Trim(), email, passwordHash, role, status, termsVersion.Trim(), termsAcceptedAtUtc);
     }
 
     public bool IsLockedOut(DateTime now) => LockoutEndUtc is { } lockoutEnd && now < lockoutEnd;

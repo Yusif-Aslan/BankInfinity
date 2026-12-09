@@ -61,6 +61,40 @@ public class UserTests
     }
 
     [Fact]
+    public void CreateAdministrator_CreatesActiveAdminWithAcceptedTerms()
+    {
+        var admin = User.CreateAdministrator(" Grace Hopper ", EmailAddress.Create("grace@example.com"), "hashed-password", TermsVersion, Now);
+
+        admin.Role.Should().Be(UserRole.Admin);
+        admin.Status.Should().Be(UserStatus.Active);
+        admin.FullName.Should().Be("Grace Hopper");
+        admin.TermsVersion.Should().Be(TermsVersion);
+        admin.TermsAcceptedAtUtc.Should().Be(Now);
+    }
+
+    [Theory]
+    [InlineData("", "hashed-password", TermsVersion)]
+    [InlineData("Grace Hopper", " ", TermsVersion)]
+    [InlineData("Grace Hopper", "hashed-password", "")]
+    public void CreateAdministrator_WithMissingInput_ThrowsDomainValidationException(
+        string fullName,
+        string passwordHash,
+        string termsVersion)
+    {
+        var act = () => User.CreateAdministrator(fullName, EmailAddress.Create("grace@example.com"), passwordHash, termsVersion, Now);
+
+        act.Should().Throw<DomainValidationException>();
+    }
+
+    [Fact]
+    public void CreateAdministrator_WithoutTermsAcceptanceTime_ThrowsDomainValidationException()
+    {
+        var act = () => User.CreateAdministrator("Grace Hopper", EmailAddress.Create("grace@example.com"), "hashed-password", TermsVersion, default);
+
+        act.Should().Throw<DomainValidationException>();
+    }
+
+    [Fact]
     public void RegisterFailedLogin_BelowThreshold_CountsWithoutLockingOut()
     {
         var user = CreateUser();
