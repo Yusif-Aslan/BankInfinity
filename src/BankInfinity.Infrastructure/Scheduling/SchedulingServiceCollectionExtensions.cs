@@ -53,7 +53,7 @@ public static class SchedulingServiceCollectionExtensions
                 .WithCronSchedule("0 30 3 * * ?", cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
 
-        services.AddQuartzHostedService(opts => opts.WaitForJobsToComplete = true);
+        services.AddHostedService<SchedulerStartupService>();
 
         return services;
     }

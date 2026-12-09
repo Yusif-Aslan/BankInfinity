@@ -142,10 +142,9 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
         SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Testing");
 
         // Apply migrations via a standalone DbContext, talking to the container directly and
-        // completely independent of the Api's own DI container. This MUST happen before the
-        // host is created at all: accessing Services/CreateClient() below is what triggers
-        // host startup, and host startup starts Quartz's hosted service — which validates its
-        // own schema (the QRTZ_* tables) immediately, so every table must already exist by then.
+        // completely independent of the Api's own DI container. This happens before the host is
+        // created: accessing Services/CreateClient() below triggers host startup, and the shared
+        // host is then initialized (and its scheduler started) without waiting for a retry.
         var migrationOptions = new DbContextOptionsBuilder<BankInfinityDbContext>()
             .UseNpgsql(_postgresContainer.GetConnectionString())
             .Options;
