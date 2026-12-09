@@ -45,7 +45,7 @@ public sealed class IdempotencyBehavior<TRequest, TResponse>(
         CancellationToken cancellationToken)
     {
         if (request is not IIdempotentCommand idempotentCommand)
-            return await next().ConfigureAwait(false);
+            return await next(cancellationToken).ConfigureAwait(false);
 
         var key = idempotentCommand.IdempotencyKey;
 
@@ -102,7 +102,7 @@ public sealed class IdempotencyBehavior<TRequest, TResponse>(
 
         try
         {
-            response = await next().ConfigureAwait(false);
+            response = await next(cancellationToken).ConfigureAwait(false);
         }
         catch
         {

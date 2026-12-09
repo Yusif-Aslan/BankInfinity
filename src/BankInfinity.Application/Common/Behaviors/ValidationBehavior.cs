@@ -22,7 +22,7 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
         CancellationToken cancellationToken)
     {
         if (!validators.Any())
-            return await next().ConfigureAwait(false);
+            return await next(cancellationToken).ConfigureAwait(false);
 
         var context = new ValidationContext<TRequest>(request);
 
@@ -35,7 +35,7 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
             .ToList();
 
         if (failures.Count == 0)
-            return await next().ConfigureAwait(false);
+            return await next(cancellationToken).ConfigureAwait(false);
 
         var details = failures
             .GroupBy(failure => failure.PropertyName)

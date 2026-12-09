@@ -40,7 +40,7 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>(
         CancellationToken cancellationToken)
     {
         if (request is not ITransactionalCommand transactionalCommand || unitOfWork.HasActiveTransaction)
-            return await next().ConfigureAwait(false);
+            return await next(cancellationToken).ConfigureAwait(false);
 
         await using var transaction = await unitOfWork
             .BeginTransactionAsync(transactionalCommand.IsolationLevel, cancellationToken)
@@ -48,7 +48,7 @@ public sealed class UnitOfWorkBehavior<TRequest, TResponse>(
 
         try
         {
-            var response = await next().ConfigureAwait(false);
+            var response = await next(cancellationToken).ConfigureAwait(false);
 
             if (response.IsFailure)
             {

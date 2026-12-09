@@ -36,7 +36,7 @@ public class UnitOfWorkBehaviorTests
 
         var result = await CreateBehavior().Handle(
             new TransactionalCommand(),
-            () => Task.FromResult(Result.Success(Guid.NewGuid())),
+            _ => Task.FromResult(Result.Success(Guid.NewGuid())),
             TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();
@@ -53,7 +53,7 @@ public class UnitOfWorkBehaviorTests
 
         var act = () => CreateBehavior().Handle(
             new TransactionalCommand(),
-            () => Task.FromResult(Result.Success(Guid.NewGuid())),
+            _ => Task.FromResult(Result.Success(Guid.NewGuid())),
             TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<UniqueConstraintViolationException>())

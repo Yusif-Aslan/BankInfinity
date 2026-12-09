@@ -8,9 +8,9 @@
 
     <ItemGroup Label="Application">
         <!-- MediatR 13+ is under Lucky Penny Software's commercial license (RPL-1.5 + paid
-             tiers for companies >= $5M revenue) since July 2025. 12.4.1 is the last
-             Apache-2.0 release — do not bump. -->
-        <PackageVersion Include="MediatR" Version="12.4.1" />
+             tiers for companies >= $5M revenue) since July 2025. 12.5.0 is the last
+             Apache-2.0 release; the range keeps restore and update tools off the commercial major. -->
+        <PackageVersion Include="MediatR" Version="[12.5.0,13.0.0)" />
         <PackageVersion Include="FluentValidation" Version="12.2.0" />
         <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
         <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
@@ -58,8 +58,8 @@
         <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
         <!-- FluentAssertions 8+ requires a paid Xceed commercial license for commercial use.
-             7.x remains Apache-2.0 indefinitely — do not bump. -->
-        <PackageVersion Include="FluentAssertions" Version="7.2.2" />
+             7.x remains Apache-2.0 indefinitely; the range keeps restore and update tools off 8.x. -->
+        <PackageVersion Include="FluentAssertions" Version="[7.2.2,8.0.0)" />
         <PackageVersion Include="NSubstitute" Version="6.2.0" />
         <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
         <PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />

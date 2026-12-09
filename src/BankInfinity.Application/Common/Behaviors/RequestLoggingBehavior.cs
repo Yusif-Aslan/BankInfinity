@@ -31,7 +31,7 @@ public sealed class RequestLoggingBehavior<TRequest, TResponse>(
 
         logger.LogInformation("Handling {RequestName}", requestName);
 
-        var response = await next().ConfigureAwait(false);
+        var response = await next(cancellationToken).ConfigureAwait(false);
 
         if (response.IsSuccess)
         {
