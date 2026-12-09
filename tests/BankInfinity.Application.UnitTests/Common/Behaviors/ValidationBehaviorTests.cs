@@ -20,7 +20,7 @@ public class ValidationBehaviorTests
     {
         var behavior = new ValidationBehavior<TestCommand, Result>([]);
         var nextCalled = false;
-        RequestHandlerDelegate<Result> next = () =>
+        RequestHandlerDelegate<Result> next = _ =>
         {
             nextCalled = true;
             return Task.FromResult(Result.Success());
@@ -36,7 +36,7 @@ public class ValidationBehaviorTests
     public async Task Handle_ValidRequest_CallsNext()
     {
         var behavior = new ValidationBehavior<TestCommand, Result>([new TestCommandValidator()]);
-        RequestHandlerDelegate<Result> next = () => Task.FromResult(Result.Success());
+        RequestHandlerDelegate<Result> next = _ => Task.FromResult(Result.Success());
 
         var result = await behavior.Handle(new TestCommand("ok"), next, TestContext.Current.CancellationToken);
 
@@ -48,7 +48,7 @@ public class ValidationBehaviorTests
     {
         var behavior = new ValidationBehavior<TestCommand, Result>([new TestCommandValidator()]);
         var nextCalled = false;
-        RequestHandlerDelegate<Result> next = () =>
+        RequestHandlerDelegate<Result> next = _ =>
         {
             nextCalled = true;
             return Task.FromResult(Result.Success());
@@ -65,7 +65,7 @@ public class ValidationBehaviorTests
     public async Task Handle_InvalidRequest_WithGenericResponseType_ReturnsFailureOfCorrectType()
     {
         var behavior = new ValidationBehavior<TestCommand, Result<string>>([new TestCommandValidator()]);
-        RequestHandlerDelegate<Result<string>> next = () => Task.FromResult(Result.Success("value"));
+        RequestHandlerDelegate<Result<string>> next = _ => Task.FromResult(Result.Success("value"));
 
         var result = await behavior.Handle(new TestCommand(""), next, TestContext.Current.CancellationToken);
 

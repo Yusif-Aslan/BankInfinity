@@ -41,7 +41,7 @@ public class IdempotencyBehaviorTests
         var behavior = new IdempotencyBehavior<PlainCommand, Result>(
             _store, _currentUser, _dateTimeProvider, Substitute.For<ILogger<IdempotencyBehavior<PlainCommand, Result>>>());
 
-        var result = await behavior.Handle(new PlainCommand(), () => Task.FromResult(Result.Success()), TestContext.Current.CancellationToken);
+        var result = await behavior.Handle(new PlainCommand(), _ => Task.FromResult(Result.Success()), TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         await _store.DidNotReceiveWithAnyArgs().TryClaimAsync(default!, default, default!, default!, default, TestContext.Current.CancellationToken);
@@ -52,7 +52,7 @@ public class IdempotencyBehaviorTests
     {
         var behavior = CreateBehavior();
 
-        var result = await behavior.Handle(new IdempotentCommand(""), () => Task.FromResult(Result.Success()), TestContext.Current.CancellationToken);
+        var result = await behavior.Handle(new IdempotentCommand(""), _ => Task.FromResult(Result.Success()), TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be(ErrorCodes.Idempotency.KeyMissing);
@@ -69,7 +69,7 @@ public class IdempotencyBehaviorTests
 
         var result = await behavior.Handle(
             new IdempotentCommand("key-1"),
-            () =>
+            _ =>
             {
                 handlerCalled = true;
                 return Task.FromResult(Result.Success());
@@ -94,7 +94,7 @@ public class IdempotencyBehaviorTests
 
         var result = await behavior.Handle(
             new IdempotentCommand("key-1"),
-            () =>
+            _ =>
             {
                 handlerCalled = true;
                 return Task.FromResult(Result.Success());
@@ -116,7 +116,7 @@ public class IdempotencyBehaviorTests
 
         var result = await behavior.Handle(
             new IdempotentCommand("key-1"),
-            () =>
+            _ =>
             {
                 handlerCalled = true;
                 return Task.FromResult(Result.Success());
@@ -138,7 +138,7 @@ public class IdempotencyBehaviorTests
 
         var result = await behavior.Handle(
             new IdempotentCommand("key-1"),
-            () => Task.FromResult(Result.Success()),
+            _ => Task.FromResult(Result.Success()),
             TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();
@@ -154,7 +154,7 @@ public class IdempotencyBehaviorTests
         var behavior = CreateBehavior();
         var failure = Result.Failure(Error.Failure("test.failed", "boom"));
 
-        var result = await behavior.Handle(new IdempotentCommand("key-1"), () => Task.FromResult(failure), TestContext.Current.CancellationToken);
+        var result = await behavior.Handle(new IdempotentCommand("key-1"), _ => Task.FromResult(failure), TestContext.Current.CancellationToken);
 
         result.IsFailure.Should().BeTrue();
         await _store.Received(1).ReleaseAsync("key-1", Arg.Any<CancellationToken>());
@@ -171,7 +171,7 @@ public class IdempotencyBehaviorTests
 
         Func<Task> act = async () => await behavior.Handle(
             new IdempotentCommand("key-1"),
-            () => throw new InvalidOperationException("boom"),
+            _ => throw new InvalidOperationException("boom"),
             TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
