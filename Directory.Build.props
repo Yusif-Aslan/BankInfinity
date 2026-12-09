@@ -19,4 +19,14 @@
         <NoWarn>$(NoWarn);CS1591;CA1716;CA1000;CA1848;CA1873</NoWarn>
     </PropertyGroup>
 
+    <!-- Restore fails on High (NU1903) and Critical (NU1904) advisories in direct and transitive packages.
+         Low (NU1901) and Moderate (NU1902) stay warnings when the audit level is lowered, never build-breaking. -->
+    <PropertyGroup>
+        <NuGetAudit>true</NuGetAudit>
+        <NuGetAuditMode>all</NuGetAuditMode>
+        <NuGetAuditLevel>high</NuGetAuditLevel>
+        <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+    </PropertyGroup>
+
 </Project>
