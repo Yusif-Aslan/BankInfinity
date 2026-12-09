@@ -2,6 +2,7 @@
 using System.Text;
 using BankInfinity.Api.Authentication;
 using BankInfinity.Api.Filters;
+using BankInfinity.Api.HealthChecks;
 using BankInfinity.Api.Middleware;
 using BankInfinity.Api.RateLimiting;
 using BankInfinity.Application;
@@ -103,7 +104,8 @@ builder.Services
     .AddRabbitMQ(
         sp => sp.GetRequiredService<RabbitMqConnectionProvider>().GetConnectionAsync(),
         name: "rabbitmq",
-        tags: ["ready"]);
+        tags: ["ready"])
+    .AddCheck<DatabaseInitializationHealthCheck>("database-initialization", tags: ["ready"]);
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
