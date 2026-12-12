@@ -2,11 +2,13 @@
 using BankInfinity.Domain.Entities;
 using BankInfinity.Infrastructure.Messaging.Outbox;
 using BankInfinity.Infrastructure.Persistence.Conversions;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BankInfinity.Infrastructure.Persistence;
 
-public sealed class BankInfinityDbContext(DbContextOptions<BankInfinityDbContext> options) : DbContext(options)
+public sealed class BankInfinityDbContext(DbContextOptions<BankInfinityDbContext> options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<Account> Accounts => Set<Account>();
 
@@ -21,6 +23,8 @@ public sealed class BankInfinityDbContext(DbContextOptions<BankInfinityDbContext
     public DbSet<CardAuditEvent> CardAuditEvents => Set<CardAuditEvent>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
