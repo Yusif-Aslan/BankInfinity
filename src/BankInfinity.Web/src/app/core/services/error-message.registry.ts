@@ -29,6 +29,10 @@ export const ERROR_MESSAGE_REGISTRY: Record<string, ErrorMessageEntry> = {
     headline: 'Too many attempts',
     body: "You've made too many requests in a short time.",
   },
+  'common.not_found': {
+    headline: 'Not found',
+    body: "The requested resource doesn't exist.",
+  },
   'idempotency.key_missing': {
     headline: 'Request incomplete',
     body: 'This action is missing required tracking information. Please retry.',

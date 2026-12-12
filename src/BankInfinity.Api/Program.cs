@@ -107,17 +107,21 @@ builder.Services
         tags: ["ready"])
     .AddCheck<DatabaseInitializationHealthCheck>("database-initialization", tags: ["ready"]);
 
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+builder.Services.AddOptions<ForwardedHeadersOptions>()
+    .Configure(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 
-    // Requests pass through exactly two proxies (Vercel edge -> Render proxy) whose addresses are
-    // not static, so they cannot be allow-listed. Clearing the lists trusts the headers, and the
-    // limit stops at the address the outermost proxy saw — the real client.
-    options.ForwardLimit = 2;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
+        // The Container Apps ingress is the only proxy in front of the app and has no fixed
+        // address, so it cannot be allow-listed. Clearing the lists trusts the headers; a limit of
+        // one reads only the entry the ingress appended, so addresses a client writes into
+        // X-Forwarded-For itself are never taken as its own.
+        options.ForwardLimit = builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 1);
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    })
+    .Validate(options => options.ForwardLimit is >= 1, "ForwardedHeaders:ForwardLimit must be at least 1.")
+    .ValidateOnStart();
 
 builder.Services.AddApiRateLimiting(builder.Configuration);
 
@@ -137,11 +141,19 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 
 app.UseHttpsRedirection();
 
+// The Angular build is published into wwwroot: the SPA and the API share one origin.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 // After authentication: the per-user policies partition by the caller's "sub" claim.
 app.UseRateLimiter();
+
+// Unknown API and health paths become a 404 ProblemDetails; any other unmatched GET is a
+// client-side route and gets the SPA's index.html.
+app.UseMiddleware<UnmatchedRouteMiddleware>();
 
 app.MapControllers();
 

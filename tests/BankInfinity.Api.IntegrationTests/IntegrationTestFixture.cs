@@ -157,13 +157,16 @@ public sealed class IntegrationTestFixture : WebApplicationFactory<Program>, IAs
         ApiClient = CreateClient();
     }
 
-    // Services only: configuration still comes from the environment variables above.
+    // Services and the web root only: configuration still comes from the environment variables above.
+    // The web root stands in for the Angular build the container image publishes into wwwroot.
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureTestServices(services =>
-        {
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(EmailSender);
-        });
+        builder
+            .UseWebRoot(Path.Combine(AppContext.BaseDirectory, "TestSupport", "wwwroot"))
+            .ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton<IEmailSender>(EmailSender);
+            });
 
     private static void SetEnvironmentVariable(string name, string value) =>
         Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.Process);
