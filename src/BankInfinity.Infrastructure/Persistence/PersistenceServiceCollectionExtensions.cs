@@ -2,6 +2,7 @@
 using BankInfinity.Application.Common.Interfaces.Persistence;
 using BankInfinity.Infrastructure.Persistence.Interceptors;
 using BankInfinity.Infrastructure.Persistence.Repositories;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,12 @@ public static class PersistenceServiceCollectionExtensions
             options.UseNpgsql(dataSource);
             options.AddInterceptors(sp.GetRequiredService<DispatchDomainEventsInterceptor>());
         });
+
+        // Antiforgery tokens are protected with this key ring; kept in Postgres so a container
+        // restart or a new revision does not invalidate the tokens browsers already hold.
+        services.AddDataProtection()
+            .SetApplicationName("BankInfinity")
+            .PersistKeysToDbContext<BankInfinityDbContext>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAccountRepository, AccountRepository>();

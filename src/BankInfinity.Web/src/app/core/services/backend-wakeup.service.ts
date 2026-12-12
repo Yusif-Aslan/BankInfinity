@@ -3,9 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { BackendStatusStore } from '../state/backend-status.store';
 
-// Render free-tier cold starts can take 30-60s+, and a Vercel rewrite proxying to a
-// sleeping instance can itself time out (504) before the instance finishes booting —
-// that's not a real failure, so we retry through it rather than surfacing an error.
+// A backend that is starting or restarting can take 30-60s+ to answer, and the proxy in
+// front of it may answer 502/503/504 in the meantime — that's not a real failure, so we
+// retry through it rather than surfacing an error.
 const RETRY_DELAYS_MS = [2000, 4000, 8000, 8000, 8000, 8000, 8000, 8000, 8000, 8000];
 
 @Injectable({ providedIn: 'root' })

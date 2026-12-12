@@ -42,23 +42,24 @@ public class RateLimitingTests(IntegrationTestFixture fixture)
     }
 
     [Fact]
-    public async Task Login_ForwardedForChain_PartitionsByTheOriginalClientAddress()
+    public async Task Login_ForwardedForChain_PartitionsByTheAddressTheIngressAppended()
     {
         await using var factory = CreateFactoryWithLoginLimit();
         using var client = factory.CreateClient();
         var csrfToken = await IntegrationTestFixture.FetchCsrfTokenAsync(client);
 
+        // The ingress appends the address it saw; anything before it was written by the client.
         for (var attempt = 0; attempt < LoginPermitLimit; attempt++)
         {
-            using var allowed = await PostLoginAsync(client, csrfToken, "1.1.1.1, 2.2.2.2");
+            using var allowed = await PostLoginAsync(client, csrfToken, $"198.51.100.{attempt}, 203.0.113.20");
             allowed.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
-        using var sameClient = await PostLoginAsync(client, csrfToken, "1.1.1.1");
+        using var sameClient = await PostLoginAsync(client, csrfToken, "198.51.100.99, 203.0.113.20");
         sameClient.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
 
-        using var proxyAddress = await PostLoginAsync(client, csrfToken, "2.2.2.2");
-        proxyAddress.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var otherClient = await PostLoginAsync(client, csrfToken, "203.0.113.21");
+        otherClient.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     // Its own host: the shared fixture runs with limits far too high to ever be reached.

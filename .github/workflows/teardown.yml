@@ -1,0 +1,50 @@
+name: Teardown
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type the resource group name (rg-bankinfinity) to delete it and everything in it
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-bankinfinity
+
+jobs:
+  teardown:
+    name: Delete the Azure resource group
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "$RESOURCE_GROUP" ]; then
+            echo "::error title=Not confirmed::The confirm input must be exactly $RESOURCE_GROUP. Nothing was deleted."
+            exit 1
+          fi
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Delete the resource group
+        run: |
+          if [ "$(az group exists --name "$RESOURCE_GROUP")" = "false" ]; then
+            echo "Resource group $RESOURCE_GROUP does not exist; nothing to delete." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          az group delete --name "$RESOURCE_GROUP" --yes
+          echo "Resource group $RESOURCE_GROUP and everything in it were deleted." >> "$GITHUB_STEP_SUMMARY"

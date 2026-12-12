@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="TestSupport\wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\BankInfinity.Api\BankInfinity.Api.csproj" />
     <ProjectReference Include="..\..\src\BankInfinity.Infrastructure\BankInfinity.Infrastructure.csproj" />
   </ItemGroup>

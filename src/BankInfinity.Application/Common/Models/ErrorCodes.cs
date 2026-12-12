@@ -15,6 +15,7 @@ public static class ErrorCodes
         public const string Forbidden = "common.forbidden";
         public const string CsrfValidationFailed = "common.csrf_validation_failed";
         public const string RateLimited = "common.rate_limited";
+        public const string NotFound = "common.not_found";
     }
 
     public static class Idempotency
