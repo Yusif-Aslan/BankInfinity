@@ -1,0 +1,209 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# Two deployments must never interleave their phases.
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-bankinfinity
+  AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  deploy:
+    name: Deploy to Azure
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check the deployment region
+        run: |
+          if [ -z "$AZURE_LOCATION" ]; then
+            echo "::error title=AZURE_LOCATION is not set::Add the repository variable AZURE_LOCATION (Settings > Secrets and variables > Actions > Variables) with a region your subscription allows, for example polandcentral."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Prepare Azure CLI
+        run: |
+          az config set bicep.check_version=false --only-show-errors
+          az extension add --name containerapp --upgrade --only-show-errors
+
+      - name: Create the resource group
+        run: |
+          if [ "$(az group exists --name "$RESOURCE_GROUP")" = "false" ]; then
+            az group create --name "$RESOURCE_GROUP" --location "$AZURE_LOCATION" --output none
+          fi
+
+      - name: Deploy the container registry
+        id: registry
+        run: |
+          outputs=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "registry-$GITHUB_RUN_ID" \
+            --template-file infra/modules/containerRegistry.bicep \
+            --parameters location="$AZURE_LOCATION" \
+            --query properties.outputs --output json)
+          echo "name=$(jq -r .name.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+          echo "login-server=$(jq -r .loginServer.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+
+      # The deploying principal signs in with its Entra token; the registry has no admin password.
+      - name: Log in to the registry
+        run: az acr login --name "${{ steps.registry.outputs.name }}"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build and push the app image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/BankInfinity.Api/Dockerfile
+          target: runtime
+          push: true
+          tags: ${{ steps.registry.outputs.login-server }}/bankinfinity:${{ env.IMAGE_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push the migrator image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/BankInfinity.Api/Dockerfile
+          target: migrator
+          push: true
+          tags: ${{ steps.registry.outputs.login-server }}/bankinfinity-migrator:${{ env.IMAGE_TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Secrets go to Bicep through a parameters file outside the workspace, never as command-line arguments.
+      - name: Write the deployment parameters
+        env:
+          POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          CARDS_PAN_ENCRYPTION_KEY: ${{ secrets.CARDS_PAN_ENCRYPTION_KEY }}
+          CARDS_PAN_HASH_KEY: ${{ secrets.CARDS_PAN_HASH_KEY }}
+          CARDS_CVV_KEY: ${{ secrets.CARDS_CVV_KEY }}
+          BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL }}
+          BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.BOOTSTRAP_ADMIN_PASSWORD }}
+          DEMO_DATA_PASSWORD: ${{ secrets.DEMO_DATA_PASSWORD }}
+        run: |
+          umask 077
+          jq -n \
+            --arg location "$AZURE_LOCATION" \
+            --arg imageTag "$IMAGE_TAG" \
+            --arg postgresAdminPassword "$POSTGRES_ADMIN_PASSWORD" \
+            --arg jwtSigningKey "$JWT_SIGNING_KEY" \
+            --arg rabbitMqPassword "$RABBITMQ_PASSWORD" \
+            --arg groqApiKey "$GROQ_API_KEY" \
+            --arg smtpUsername "$SMTP_USERNAME" \
+            --arg smtpPassword "$SMTP_PASSWORD" \
+            --arg cardsPanEncryptionKey "$CARDS_PAN_ENCRYPTION_KEY" \
+            --arg cardsPanHashKey "$CARDS_PAN_HASH_KEY" \
+            --arg cardsCvvKey "$CARDS_CVV_KEY" \
+            --arg bootstrapAdminEmail "$BOOTSTRAP_ADMIN_EMAIL" \
+            --arg bootstrapAdminPassword "$BOOTSTRAP_ADMIN_PASSWORD" \
+            --arg demoDataPassword "$DEMO_DATA_PASSWORD" \
+            '{
+              "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+              contentVersion: "1.0.0.0",
+              parameters: ($ARGS.named | with_entries(.value = {value: .value}))
+            }' > "$RUNNER_TEMP/main.parameters.json"
+
+      # Phase 1: everything except the application, so the migrate job runs against the new image
+      # while the application already running (if any) keeps serving.
+      - name: Deploy the infrastructure
+        run: |
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "infrastructure-$GITHUB_RUN_ID" \
+            --template-file infra/main.bicep \
+            --parameters "@$RUNNER_TEMP/main.parameters.json" \
+            --parameters deployApp=false \
+            --output none
+
+      - name: Run the database migrations
+        run: |
+          execution=$(az containerapp job start --name migrate --resource-group "$RESOURCE_GROUP" --query name --output tsv)
+          echo "Started migrate job execution $execution"
+
+          deadline=$((SECONDS + 900))
+          while :; do
+            status=$(az containerapp job execution show \
+              --name migrate --resource-group "$RESOURCE_GROUP" \
+              --job-execution-name "$execution" \
+              --query properties.status --output tsv)
+
+            case "$status" in
+              Succeeded)
+                echo "Migrations applied."
+                break
+                ;;
+              Failed|Stopped|Degraded)
+                echo "::error title=Migrations failed::Job execution $execution ended as $status. Its output is in the Log Analytics workspace (table ContainerAppConsoleLogs_CL, job name migrate)."
+                exit 1
+                ;;
+            esac
+
+            if (( SECONDS >= deadline )); then
+              echo "::error title=Migrations timed out::Job execution $execution is still $status after 15 minutes."
+              exit 1
+            fi
+
+            sleep 10
+          done
+
+      # Phase 2: the schema is current, so the new revision becomes ready without waiting on it.
+      - name: Deploy the application
+        id: app
+        run: |
+          url=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "application-$GITHUB_RUN_ID" \
+            --template-file infra/main.bicep \
+            --parameters "@$RUNNER_TEMP/main.parameters.json" \
+            --parameters deployApp=true \
+            --query properties.outputs.appUrl.value --output tsv)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Remove the deployment parameters
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/main.parameters.json"
+
+      - name: Wait until the application is ready
+        env:
+          APP_URL: ${{ steps.app.outputs.url }}
+        run: |
+          deadline=$((SECONDS + 600))
+          until [ "$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$APP_URL/health/ready")" = "200" ]; do
+            if (( SECONDS >= deadline )); then
+              echo "::error title=Application not ready::$APP_URL/health/ready did not return 200 within 10 minutes."
+              exit 1
+            fi
+            sleep 10
+          done
+
+          {
+            echo "### BankInfinity is deployed"
+            echo
+            echo "$APP_URL"
+            echo
+            echo "Image tag: \`$IMAGE_TAG\`"
+          } >> "$GITHUB_STEP_SUMMARY"

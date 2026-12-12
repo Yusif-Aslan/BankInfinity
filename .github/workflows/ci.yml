@@ -135,11 +135,47 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
-      - name: Build API image
+      - name: Build app image
         uses: docker/build-push-action@v7
         with:
           context: .
           file: src/BankInfinity.Api/Dockerfile
+          target: runtime
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Build migrator image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/BankInfinity.Api/Dockerfile
+          target: migrator
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  bicep:
+    name: Bicep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Bicep
+        run: |
+          az config set bicep.check_version=false --only-show-errors
+          az bicep install
+
+      # Any linter or compiler diagnostic fails the job, warnings included. The registry module is
+      # also deployed on its own, so it is compiled as an entry point too.
+      - name: Compile Bicep
+        run: |
+          status=0
+          for template in infra/main.bicep infra/modules/containerRegistry.bicep; do
+            az bicep build --file "$template" --stdout > /dev/null 2> "$RUNNER_TEMP/bicep.log" || status=1
+            cat "$RUNNER_TEMP/bicep.log"
+            if grep -E -q '\) : (Warning|Error) ' "$RUNNER_TEMP/bicep.log"; then
+              status=1
+            fi
+          done
+          exit "$status"
