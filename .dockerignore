@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.vs
+.vscode
+.env
+docs
+infra
+tests
+TestResults
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
